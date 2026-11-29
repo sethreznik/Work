@@ -342,7 +342,7 @@
   }
   function startHero() {
     stopHero();
-    if (!reduceMotion && heroSlides.length > 1) heroTimer = setInterval(() => heroGo(heroI + 1), 6000);
+    if (!reduceMotion && heroSlides.length > 1) heroTimer = setInterval(() => heroGo(heroI + 1), 4500);
   }
   function stopHero() { clearInterval(heroTimer); heroTimer = null; }
   const heroManual = (k) => { heroGo(k); stopHero(); };  // picking a slide stops auto-advance
