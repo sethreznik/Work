@@ -605,6 +605,7 @@
         <h2>${esc(heading)}</h2>
         ${status ? `<p class="status">${esc(status)}</p>` : ""}
       </header>
+      ${p.description ? `<aside class="field-note"><span class="label">Field note</span><p>${esc(p.description)}</p></aside>` : ""}
       ${fact("Taken", p.taken ? esc(fmtDate(p.taken)) : `<span class="aside">unknown</span>`)}
       ${p.place ? fact("Location", whereHtml(p)) + mapHtml(p) : ""}
       ${camFacts}
