@@ -654,12 +654,12 @@
         ${info.scientific ? `<p class="sci">${esc(info.scientific)}</p>` : ""}
         <p class="status">${esc(status)}</p>
       </header>
+      ${p.description ? `<aside class="field-note"><span class="label">Field note</span><p>${esc(p.description)}</p></aside>` : ""}
       ${info.about ? `<p class="about">${esc(info.about)}</p>` : p.species === UNIDENTIFIED ? `<p class="about">This bird hasn't been identified yet.</p>` : ""}
       ${p.note ? fact("Note", esc(p.note)) : ""}
       ${fact("Taken", p.taken ? esc(fmtDate(p.taken)) : `<span class="aside">unknown</span>`)}
       ${fact("Location", whereHtml(p))}
       ${mapHtml(p)}
-      ${p.description ? fact("Notes", `<span class="desc">${esc(p.description)}</span>`) : ""}
       ${links.length ? `<p class="links">${links.join("")}</p>` : ""}
       <div class="lb-actions">
         ${nSame > 1 && state.species !== p.species ? `<button class="btn primary" data-go-species="${esc(p.species)}">All ${nSame} photos of ${esc(p.species)}</button>` : ""}
