@@ -598,6 +598,7 @@ def build_notbirds(raw, places_cfg, camera_names=None, notes=None):
             "id": r["id"],
             "title": r["title"] if r.get("title") and not FILENAME_TITLE.search(r["title"]) else None,
             "landmark": note.get("landmark"),
+            "description": (r.get("description") or "").strip() or None,
             "featured": fav.get(r["id"]),
             "place_source": place_source,
             "taken": r.get("date_taken"),
