@@ -2,6 +2,8 @@
   "_comment": "Landmarks and locations for Not Birds photos, from looking at each photo. 'landmark' names a specific building or structure that is the photo's subject and becomes its heading (otherwise the place, then the date). 'place' fills in a location for photos without GPS ('source': album = the photo's other Flickr album, visual = recognized in the photo, date = same-day photos); for geotagged photos it only refines the place name. Edit freely. Every photo the sync has reviewed has an entry (empty when there is nothing to add); photos missing from this file are sent to Claude on the next sync (needs ANTHROPIC_API_KEY) and get entries marked \"auto\" with the date. Delete \"auto\" once checked.",
   "photos": {
     "29120500133": {"place": "Greenpoint", "area": "Brooklyn", "region": "New York", "country": "United States", "source": "album"},
+    "29355832651": {"landmark": "Arthur Ashe Stadium", "place": "USTA Billie Jean King National Tennis Center", "area": "Queens", "region": "New York", "country": "United States", "source": "visual", "auto": "2026-12-01"},
+    "29355863021": {"place": "Hudson Yards", "area": "Manhattan", "region": "New York", "country": "United States", "source": "visual", "auto": "2026-12-01"},
     "29570668543": {"place": "Coleman Skatepark", "area": "Manhattan", "region": "New York", "country": "United States", "source": "album"},
     "29570689443": {"place": "Coleman Skatepark", "area": "Manhattan", "region": "New York", "country": "United States", "source": "album"},
     "29570691693": {"place": "Coleman Skatepark", "area": "Manhattan", "region": "New York", "country": "United States", "source": "album"},
