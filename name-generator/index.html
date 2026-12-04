@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Program Name Generator</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231240e0'/%3E%3Cpath d='M16 25V8M8.5 15.5 16 8l7.5 7.5' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -20,6 +21,9 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.tile b,.nm{font-family:"Space Grotesk",Inter,sans-serif}
+.brand{display:flex;align-items:center;gap:clamp(12px,1.6vw,18px);margin:0 0 6px}
+.brand h1{margin:0}
+.logo{width:clamp(44px,5vw,60px);height:auto;flex:none;filter:drop-shadow(0 2px 0 #0d31b3) drop-shadow(0 10px 18px #0004)}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .hero{background:var(--cob);color:#fff}
@@ -102,7 +106,10 @@ button.nm{cursor:pointer}button.nm:hover{color:var(--good)}
 <body>
 <header class="hero band">
   <div class="wrap">
-    <h1>Find the next name for the program</h1>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" role="img" aria-label="Up arrow logo"><rect width="32" height="32" rx="7" fill="#fff"/><path d="M16 25V8M8.5 15.5 16 8l7.5 7.5" fill="none" stroke="#1240e0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>Find the next name for the program</h1>
+    </div>
     <div class="opts">
       <span>Add “AI”:</span>
       <button class="tog" data-ai="0" aria-pressed="true">No</button>
