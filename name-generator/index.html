@@ -103,7 +103,6 @@ button.nm{cursor:pointer}button.nm:hover{color:var(--good)}
 <header class="hero band">
   <div class="wrap">
     <h1>Find the next name for the program</h1>
-    <p>Where Fellows are headed, why they were picked, and the group they join. Spin, vote, and the team's favourites rise to the top.</p>
     <div class="opts">
       <span>Name shape:</span>
       <button class="tog" id="optAI" aria-pressed="false">Start with “AI”</button>
@@ -144,9 +143,7 @@ button.nm{cursor:pointer}button.nm:hover{color:var(--good)}
     </section>
     <section>
       <h2>Word banks</h2>
-      <p class="sub">Click any word to lock it into its slot.</p>
       <div class="legend"><span><i class="mk t"></i>Suggested by the team</span><span><i class="mk d"></i>From the program materials</span><span>Unmarked: new</span></div>
-      <div class="out"><b>Left out on purpose.</b> Frontier and Corps (already used by other AI programs) and close cousins like Corpus, Cadre and military unit names. Elite and words that feel as exclusive, like Prestige or Masters.</div>
       <div class="banks" id="banks"></div>
     </section>
   </div></div>
@@ -278,7 +275,7 @@ function load(words){
 
 // ---------- banks ----------
 $("banks").innerHTML=BANKS.map((b,bi)=>`<div class="bank"><h3>${esc(b.title)} <span>${b.words.length} words</span></h3>
-  <div class="chips">${b.words.map(x=>`<button class="chip" data-b="${bi}" data-w="${esc(x.w)}"${x.s?` title="${SRC[x.s]}"`:""}>${x.s?`<i class="mk ${x.s}" aria-hidden="true"></i>`:""}${esc(x.w)}</button>`).join("")}</div></div>`).join("");
+  <div class="chips">${b.words.map(x=>`<button class="chip" data-b="${bi}" data-w="${esc(x.w)}">${x.s?`<i class="mk ${x.s}" aria-hidden="true"></i>`:""}${esc(x.w)}</button>`).join("")}</div></div>`).join("");
 $("banks").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const i=+c.dataset.b;cur[i]=c.dataset.w;locks[i]=true;if(i===1)useMid=true;paint();scrollTo({top:0,behavior:reduce?"auto":"smooth"})});
 
 // ---------- favourites ----------
