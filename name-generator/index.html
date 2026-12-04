@@ -26,7 +26,7 @@ h1,h2,.tile b,.nm{font-family:"Space Grotesk",Inter,sans-serif}
 .hero h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
 .hero p{margin:0;max-width:66ch;color:#dbe3ff}
 .board{display:grid;gap:clamp(8px,1.4vw,18px);margin:clamp(22px,3vw,36px) 0 18px}
-.slot{display:flex;flex-direction:column;gap:10px}
+.slot{display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
 .slot[hidden]{display:none}
 .cap{font-size:13px;color:#c8d3ff;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
 .tile{position:relative;background:var(--tile);color:var(--tileInk);border-radius:10px;min-height:clamp(96px,13vw,150px);
@@ -104,8 +104,11 @@ button.nm{cursor:pointer}button.nm:hover{color:var(--good)}
   <div class="wrap">
     <h1>Find the next name for the program</h1>
     <div class="opts">
-      <span>Name shape:</span>
-      <button class="tog" id="optAI" aria-pressed="false">Start with “AI”</button>
+      <span>Add “AI”:</span>
+      <button class="tog" data-ai="0" aria-pressed="true">No</button>
+      <button class="tog" data-ai="1" aria-pressed="false">At start</button>
+      <button class="tog" data-ai="2" aria-pressed="false">Before last word</button>
+      <span style="width:10px"></span>
       <button class="tog" id="optMid" aria-pressed="true">Use middle word</button>
     </div>
     <div class="board" id="board"></div>
@@ -153,46 +156,21 @@ button.nm{cursor:pointer}button.nm:hover{color:var(--good)}
 {
 // [word, source]  source: t = team suggestion, d = program materials, "" = new
 const BANKS = [
-  {title:"Direction", desc:"in place of Frontier", words:[
-    ["Forward","t"],["Deployed","d"],["Launch","t"],["Rising","t"],["Future","t"],["Catalyst","d"],
-    "Vanguard","Leading","Leading Edge","Cutting Edge","Edge","Forefront","Spearhead","Frontrunner","Pacesetter","Trailblazer",
-    "First Mover","Breakthrough","Breakaway","Momentum","Velocity","Kinetic","Surge","Propel","Drive","Stride","Charge",
-    "Ignite","Spark","Emerging","Next","Next Wave","Ahead","Onward","Advance","Headway","Threshold","Early"]},
+  {title:"Momentum", desc:"in place of Frontier", words:[
+    ["Forward","t"],["Deployed","d"],["Launch","t"],["Rising","t"],["Catalyst","d"],["Action","t"],
+    "Change","Impact","Transform","Shift","Leap","Activate","Accelerate","Drive","Propel","Ignite","Spark","Surge",
+    "Momentum","Velocity","Kinetic","Breakthrough","Breakaway","Vanguard","Leading Edge","Cutting Edge","Edge",
+    "Forefront","Spearhead","Frontrunner","Pacesetter","Trailblazer","First Mover","Next Wave","Next","Ahead","Onward","Advance","Future"]},
   {title:"Distinction", desc:"in place of Elite", words:[
-    ["Select","t"],
-    ["Accepted","t"],
-    ["Proven","d"],
-    ["Credentialed","d"],
-    ["Ready","t"],
-    ["Applied","t"],
-    ["Talent","t"],
-    ["Career","t"],
-    ["Advantage","t"],
-    ["Benchmark","d"],
-    ["Founding","d"],
-    "Chosen","Vetted","Handpicked","Nominated","Recognized","Certified","Trusted","Charter","Distinguished","Premier",
-    "Signature","Hallmark","Keystone","Cornerstone","Flagship","Merit","Distinction","Caliber","Honors","Laureate",
-    "Standout","Marquee","Esteemed","Steward","Curated","Prime","Pinnacle","Exemplar","Principal","Notable","Sterling","Crest","Mark"]},
-  {title:"Group", desc:"in place of Corps", words:[
-    ["Company","t"],
-    ["Crew","t"],
-    ["Fellows","d"],
-    ["Cohort","d"],
-    ["Pod","d"],
-    ["Accelerator","t"],
-    ["Network","t"],
-    ["Collaborative","t"],
-    ["Engine","t"],
-    ["Works","t"],
-    ["Pathway","t"],
-    ["Program","t"],
-    ["Initiative","d"],
-    ["Launchpad","t"],
-    ["Workforce","t"],
-    ["Fellowship","d"],
-    "Guild","League","Bench","Roster","Squad","Team","Unit","Studio","Lab","Exchange","Alliance","Society","Circle",
-    "Academy","Institute","Council","Collective","Coalition","Union","Commons","Consortium","Ensemble","Practice",
-    "Chapter","House","Forum","Class","Fleet","Bureau","Group","Collaborative"]}
+    ["Select","t"],["Accepted","t"],["Proven","d"],["Talent","t"],["Ready","t"],["Applied","t"],["Advantage","t"],["Founding","d"],
+    "Chosen","Handpicked","Vetted","Invited","Nominated","Top","Top Flight","First Team","Varsity","All-Star","Blue Ribbon",
+    "Premier","Prime","Distinguished","Exceptional","Standout","Signature","Honors","Merit","High Caliber","Caliber",
+    "Charter","Exemplar","Certified","Trusted","Flagship","Ace"]},
+  {title:"Team", desc:"in place of Corps", words:[
+    ["Company","t"],["Crew","t"],["Fellows","d"],["Fellowship","d"],["Cohort","d"],["Pod","d"],["Accelerator","t"],
+    ["Technicians","d"],["Builders","t"],["Residents","t"],["Workforce","t"],
+    "Champions","Change Agents","Agents","Changemakers","Envoys","Embeds","Ambassadors","Specialists","Operators",
+    "Makers","Pros","Partners","Activators","Movers","Leads","Squad","Team","Unit","Bench","Roster","Guild","League"]}
 ];
 BANKS.forEach(b=>{const seen=new Set();b.words=b.words.map(w=>Array.isArray(w)?{w:w[0],s:w[1]}:{w,s:""}).filter(x=>!seen.has(x.w)&&seen.add(x.w))});
 const BW=BANKS.map(b=>b.words.map(x=>x.w));
@@ -206,14 +184,14 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
-let cur=["Forward","Select","Company"], locks=[false,false,false], useAI=false, useMid=true;
+let cur=["Forward","Select","Company"], locks=[false,false,false], aiPos=0, useMid=true;
 let me=store.get("pn-me",null);if(!me){me="v-"+Math.random().toString(36).slice(2,12)+Date.now().toString(36);store.set("pn-me",me)}
 // rows: slug -> {slug,name,up,down}; mine: slug -> 1|-1
 let rows=new Map(), mine=new Map(), filter="liked";
-const nameWords=()=>[useAI&&"AI",cur[0],useMid&&cur[1],cur[2]].filter(Boolean);
+const nameWords=()=>[aiPos===1&&"AI",cur[0],useMid&&cur[1],aiPos===2&&"AI",cur[2]].filter(Boolean);
 
 // ---------- board ----------
-$("board").innerHTML=`<div class="slot ai" id="sAI" hidden><div class="cap"><span>Prefix</span></div><div class="tile"><b>AI</b></div></div>`+
+$("board").innerHTML=`<div class="slot ai" id="sAI" hidden><div class="cap"><span>Optional</span></div><div class="tile"><b>AI</b></div></div>`+
  BANKS.map((b,i)=>`<div class="slot" id="s${i}">
   <div class="cap"><span>${esc(b.title)} <span style="opacity:.7">· ${esc(b.desc)}</span></span>
    <button class="lock" data-i="${i}" aria-pressed="false" aria-label="Lock ${esc(b.title)} word">
@@ -221,9 +199,13 @@ $("board").innerHTML=`<div class="slot ai" id="sAI" hidden><div class="cap"><spa
   <div class="tile" id="t${i}"><b></b></div></div>`).join("");
 const tileB=i=>$("t"+i).querySelector("b");
 function layout(){
-  $("sAI").hidden=!useAI;$("s1").hidden=!useMid;
-  $("board").style.gridTemplateColumns=(useAI?"minmax(70px,.4fr) ":"")+`repeat(${useMid?3:2},minmax(0,1fr))`;
-  $("optAI").setAttribute("aria-pressed",useAI);$("optMid").setAttribute("aria-pressed",useMid);
+  $("sAI").hidden=!aiPos;$("s1").hidden=!useMid;
+  $("sAI").style.order=aiPos===2?3:0;["s0","s1","s2"].forEach((id,i)=>$(id).style.order=[1,2,4][i]);
+  const A="minmax(70px,.4fr)",F="minmax(0,1fr)",cols=[];
+  if(aiPos===1)cols.push(A);cols.push(F);if(useMid)cols.push(F);if(aiPos===2)cols.push(A);cols.push(F);
+  $("board").style.gridTemplateColumns=cols.join(" ");
+  document.querySelectorAll("[data-ai]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.ai===aiPos));
+  $("optMid").setAttribute("aria-pressed",useMid);
 }
 function paint(){
   layout();
@@ -253,13 +235,14 @@ function spin(){
 }
 $("board").addEventListener("click",e=>{const l=e.target.closest(".lock");if(!l)return;const i=+l.dataset.i;locks[i]=!locks[i];paint()});
 $("go").addEventListener("click",spin);
-$("optAI").addEventListener("click",()=>{useAI=!useAI;paint()});
+document.querySelector(".opts").addEventListener("click",e=>{const b=e.target.closest("[data-ai]");if(!b)return;aiPos=+b.dataset.ai;paint()});
 $("optMid").addEventListener("click",()=>{useMid=!useMid;paint()});
 
-function loadable(words){const r=words[0]==="AI"?words.slice(1):words;return r.length===2||r.length===3}
+function parse(w){if(w[0]==="AI")return{a:1,r:w.slice(1)};if(w.length>=3&&w[w.length-2]==="AI")return{a:2,r:[...w.slice(0,-2),w[w.length-1]]};return{a:0,r:w}}
+function loadable(words){const r=parse(words).r;return r.length===2||r.length===3}
 function load(words){
   if(!loadable(words))return;
-  useAI=words[0]==="AI";const r=useAI?words.slice(1):words;
+  const p=parse(words);aiPos=p.a;const r=p.r;
   if(r.length===3){useMid=true;cur=[...r]}else{useMid=false;cur=[r[0],cur[1],r[1]]}
   locks=[false,false,false];paint();scrollTo({top:0,behavior:reduce?"auto":"smooth"});
 }
@@ -270,13 +253,23 @@ $("banks").innerHTML=BANKS.map((b,bi)=>`<div class="bank"><h3>${esc(b.title)} <s
 $("banks").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const i=+c.dataset.b;cur[i]=c.dataset.w;locks[i]=true;if(i===1)useMid=true;paint();scrollTo({top:0,behavior:reduce?"auto":"smooth"})});
 
 // ---------- favourites ----------
+// Split a saved name back into its board words (some words are two words, like "Change Agents")
+function fromName(name){
+  const tryRest=(s,a)=>{for(const w0 of BW[0]){if(!s.startsWith(w0+" "))continue;const t=s.slice(w0.length+1);
+    for(const w2 of BW[2]){let u;
+      if(a===2){if(t==="AI "+w2)u="";else if(t.endsWith(" AI "+w2))u=t.slice(0,-(w2.length+4));else continue}
+      else{if(t===w2)u="";else if(t.endsWith(" "+w2))u=t.slice(0,-(w2.length+1));else continue}
+      if(u===""||BW[1].includes(u))return[...(a===1?["AI"]:[]),w0,...(u?[u]:[]),...(a===2?["AI"]:[]),w2]}}return null};
+  if(name.startsWith("AI ")){const r=tryRest(name.slice(3),1);if(r)return r}
+  return tryRest(name,2)||tryRest(name,0)||name.split(" ");
+}
 function renderList(){
   let list=[...rows.values()].map(r=>({...r,my:mine.get(r.slug)||0}));
   if(filter==="liked")list=list.filter(r=>r.up>0);
   if(filter==="mine")list=list.filter(r=>r.my!==0);
   list.sort((a,b)=>(b.up-b.down)-(a.up-a.down)||b.up-a.up||a.slug.localeCompare(b.slug));
   if(!list.length){$("list").innerHTML=`<li class="empty" style="display:block">${filter==="mine"?"You haven't voted yet.":"No liked names yet. Spin the board and hit Like on the ones that feel right."}</li>`;return}
-  $("list").innerHTML=list.map(r=>{const w=String(r.name).split(" "),nm=esc(r.name);
+  $("list").innerHTML=list.map(r=>{const w=fromName(String(r.name)),nm=esc(r.name);
     return `<li>${loadable(w)?`<button class="nm" data-w="${esc(JSON.stringify(w))}">${nm}</button>`:`<span class="nm">${nm}</span>`}
     ${r.my?`<span class="mine">You ${r.my===1?"liked":"passed"}</span>`:"<span></span>"}
     <span class="n"><span class="u">▲ ${+r.up||0}</span> &nbsp; <span class="d">▼ ${+r.down||0}</span></span></li>`}).join("");
