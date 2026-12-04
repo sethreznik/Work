@@ -29,17 +29,29 @@ h1,h2,.tile b,.nm{font-family:"Space Grotesk",Inter,sans-serif}
 .hero{background:var(--cob);color:#fff}
 .hero h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
 .hero p{margin:0;max-width:66ch;color:#dbe3ff}
-.board{display:grid;gap:clamp(8px,1.4vw,18px);margin:clamp(22px,3vw,36px) 0 18px}
+.board{position:relative;user-select:none;-webkit-user-select:none;display:grid;gap:clamp(8px,1.4vw,18px);margin:clamp(22px,3vw,36px) 0 18px}
 .slot{display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
 .slot[hidden]{display:none}
 .cap{font-size:13px;color:#c8d3ff;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
 .tile{position:relative;background:var(--tile);color:var(--tileInk);border-radius:10px;min-height:clamp(96px,13vw,150px);
-  display:grid;place-items:center;padding:12px;box-shadow:0 2px 0 var(--cob2),0 14px 30px -12px #0006;overflow:hidden}
+  display:grid;place-items:center;padding:12px 30px;box-shadow:0 2px 0 var(--cob2),0 14px 30px -12px #0006;overflow:hidden}
 .tile::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#1240e0;opacity:.18}
 .tile b{font-size:clamp(20px,3.4vw,44px);line-height:1.05;font-weight:600;text-align:center;overflow-wrap:anywhere}
 .ai .tile{background:#dfe6ff}
 .tile.flip b{animation:flap .09s linear}
 @keyframes flap{from{transform:scaleY(.2);opacity:.4}to{transform:scaleY(1);opacity:1}}
+.slot.lift{z-index:5;transition:none!important}
+.slot.lift .cap{opacity:0}
+.slot.lift .tile{box-shadow:0 2px 0 var(--cob2),0 26px 40px -14px #000a;cursor:grabbing}
+.slot.drop .tile{outline:3px dashed #fff;outline-offset:4px;background:#dfe6ff}
+.can-swap #s0 .tile,.can-swap #s1 .tile{cursor:grab}
+.grip{display:none;position:absolute;top:6px;left:6px;width:30px;height:30px;place-items:center;color:#1240e0;opacity:.45;touch-action:none;border-radius:6px;z-index:1}
+.can-swap .grip{display:grid}.can-swap .tile:hover .grip{opacity:.8}
+.swap{position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:#1240e0;color:#fff;border:3px solid #fff;
+  display:grid;place-items:center;cursor:pointer;z-index:4;box-shadow:0 6px 16px -6px #000a;padding:0;transition:background .15s}
+.swap:hover{background:#0d31b3}.swap[hidden]{display:none}.swap.vert svg{transform:rotate(90deg)}
+.swap:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
+body.dragging{cursor:grabbing}body.dragging .swap{opacity:0}
 .tile.locked{outline:3px solid #fff;outline-offset:3px}
 .lock,.tog{all:unset;cursor:pointer;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid #ffffff66;color:#fff;min-height:32px;display:inline-flex;align-items:center;gap:6px}
 .lock[aria-pressed=true],.tog[aria-pressed=true]{background:#fff;color:#1240e0}
@@ -129,7 +141,7 @@ button.nm{cursor:pointer}button.nm:hover{color:var(--good)}
       <button class="btn vote down" id="dislike" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(180deg)"><path d="M7 10v11H3V10h4Zm0 0 4-8c1.7 0 3 1.3 3 3v4h5.2a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 17.8 21H7"/></svg>
         Dislike</button>
-      <span class="hint">Space to spin · L like · D dislike</span>
+      <span class="hint">Drag the first two words to swap · S swap · Space spin · L like · D dislike</span>
     </div>
     <div class="status" id="status" role="status"></div>
   </div>
@@ -191,11 +203,11 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
-let cur=["Forward","Select","Company"], locks=[false,false,false], aiPos=0, useMid=true;
+let cur=["Forward","Select","Company"], locks=[false,false,false], aiPos=0, useMid=true, swap=false;
 let me=store.get("pn-me",null);if(!me){me="v-"+Math.random().toString(36).slice(2,12)+Date.now().toString(36);store.set("pn-me",me)}
 // rows: slug -> {slug,name,up,down}; mine: slug -> 1|-1
 let rows=new Map(), mine=new Map(), filter="liked";
-const nameWords=()=>[aiPos===1&&"AI",cur[0],useMid&&cur[1],aiPos===2&&"AI",cur[2]].filter(Boolean);
+const nameWords=()=>[aiPos===1&&"AI",...(useMid?(swap?[cur[1],cur[0]]:[cur[0],cur[1]]):[cur[0]]),aiPos===2&&"AI",cur[2]].filter(Boolean);
 
 // ---------- board ----------
 $("board").innerHTML=`<div class="slot ai" id="sAI" hidden><div class="cap"><span>Optional</span></div><div class="tile"><b>AI</b></div></div>`+
@@ -203,7 +215,7 @@ $("board").innerHTML=`<div class="slot ai" id="sAI" hidden><div class="cap"><spa
   <div class="cap"><span>${esc(b.title)} <span style="opacity:.7">· ${esc(b.desc)}</span></span>
    <button class="lock" data-i="${i}" aria-pressed="false" aria-label="Lock ${esc(b.title)} word">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Lock</span></button></div>
-  <div class="tile" id="t${i}"><b></b></div></div>`).join("");
+  <div class="tile" id="t${i}">${i<2?'<span class="grip" aria-hidden="true"><svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="4" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="4" cy="16" r="2"/><circle cx="10" cy="16" r="2"/></svg></span>':""}<b></b></div></div>`).join("")+'<button class="swap" id="swap" type="button" aria-label="Swap the first two words"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button>';
 const tileB=i=>$("t"+i).querySelector("b");
 function layout(){
   $("sAI").hidden=!aiPos;$("s1").hidden=!useMid;
@@ -213,7 +225,59 @@ function layout(){
   $("board").style.gridTemplateColumns=cols.join(" ");
   document.querySelectorAll("[data-ai]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.ai===aiPos));
   $("optMid").setAttribute("aria-pressed",useMid);
+  $("s0").style.order=swap&&useMid?2:1;$("s1").style.order=swap&&useMid?1:2;
+  $("board").classList.toggle("can-swap",useMid);
+  positionSwap();
 }
+// put the swap button between the first two tiles, wherever they sit
+function positionSwap(){
+  const b=$("swap");b.hidden=!useMid;if(!useMid)return;
+  const [f,s]=swap?[$("t1"),$("t0")]:[$("t0"),$("t1")];
+  const vert=s.offsetTop>f.offsetTop+f.offsetHeight/2;
+  b.classList.toggle("vert",vert);
+  b.style.left=(vert?f.offsetLeft+f.offsetWidth/2:(f.offsetLeft+f.offsetWidth+s.offsetLeft)/2)+"px";
+  b.style.top=(vert?s.offsetTop:f.offsetTop+f.offsetHeight/2)+"px";
+}
+const boardRO=new ResizeObserver(positionSwap);boardRO.observe($("board"));
+// swap the first two words, sliding both tiles to their new places
+function doSwap(){
+  if(spinning||!useMid)return;
+  const els=[$("s0"),$("s1")],before=els.map(x=>x.getBoundingClientRect());
+  els.forEach(x=>{x.style.transition="none";x.style.transform=""});
+  swap=!swap;paint();status("Swapped: "+nameWords().join(" "));
+  if(reduce)return;
+  els.forEach((x,i)=>{const a=x.getBoundingClientRect();x.style.transform=`translate(${before[i].left-a.left}px,${before[i].top-a.top}px)`});
+  void document.body.offsetWidth;
+  els.forEach(x=>{x.style.transition="transform .26s cubic-bezier(.2,.8,.2,1)";x.style.transform=""});
+  setTimeout(()=>els.forEach(x=>x.style.transition=""),320);
+}
+$("board").addEventListener("click",e=>{if(e.target.closest("#swap"))doSwap()});
+// drag either of the first two tiles onto the other to swap them
+let drag=null;
+$("board").addEventListener("pointerdown",e=>{
+  const slot=e.target.closest("#s0,#s1");
+  if(!slot||!useMid||spinning||e.button>0||e.target.closest(".lock"))return;
+  if(e.pointerType!=="mouse"&&!e.target.closest(".grip"))return;
+  drag={slot,other:slot.id==="s0"?$("s1"):$("s0"),id:e.pointerId,x:e.clientX,y:e.clientY,on:false,over:false};
+});
+addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.on){if(Math.hypot(dx,dy)<6)return;drag.on=true;drag.slot.classList.add("lift");document.body.classList.add("dragging")}
+  e.preventDefault();
+  drag.slot.style.transform=`translate(${dx}px,${dy}px) rotate(-1.5deg)`;
+  const r=drag.other.getBoundingClientRect();
+  drag.over=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  drag.other.classList.toggle("drop",drag.over);
+},{passive:false});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;if(!d.on)return;
+  d.other.classList.remove("drop");d.slot.classList.remove("lift");document.body.classList.remove("dragging");
+  if(d.over&&e.type==="pointerup")doSwap();
+  else{d.slot.style.transition=reduce?"none":"transform .2s ease";d.slot.style.transform="";setTimeout(()=>d.slot.style.transition="",250)}
+}
+addEventListener("pointerup",endDrag);addEventListener("pointercancel",endDrag);
 function paint(){
   layout();
   cur.forEach((w,i)=>{tileB(i).textContent=w;$("t"+i).classList.toggle("locked",locks[i]);
@@ -250,7 +314,7 @@ function loadable(words){const r=parse(words).r;return r.length===2||r.length===
 function load(words){
   if(!loadable(words))return;
   const p=parse(words);aiPos=p.a;const r=p.r;
-  if(r.length===3){useMid=true;cur=[...r]}else{useMid=false;cur=[r[0],cur[1],r[1]]}
+  if(r.length===3){useMid=true;swap=!BW[0].includes(r[0])&&BW[1].includes(r[0])&&BW[0].includes(r[1]);cur=swap?[r[1],r[0],r[2]]:[...r]}else{useMid=false;swap=false;cur=[r[0],cur[1],r[1]]}
   locks=[false,false,false];paint();scrollTo({top:0,behavior:reduce?"auto":"smooth"});
 }
 
@@ -262,13 +326,14 @@ $("banks").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)
 // ---------- favourites ----------
 // Split a saved name back into its board words (some words are two words, like "Change Agents")
 function fromName(name){
-  const tryRest=(s,a)=>{for(const w0 of BW[0]){if(!s.startsWith(w0+" "))continue;const t=s.slice(w0.length+1);
+  const tryRest=(s,a,f,m)=>{for(const w0 of BW[f]){if(!s.startsWith(w0+" "))continue;const t=s.slice(w0.length+1);
     for(const w2 of BW[2]){let u;
       if(a===2){if(t==="AI "+w2)u="";else if(t.endsWith(" AI "+w2))u=t.slice(0,-(w2.length+4));else continue}
       else{if(t===w2)u="";else if(t.endsWith(" "+w2))u=t.slice(0,-(w2.length+1));else continue}
-      if(u===""||BW[1].includes(u))return[...(a===1?["AI"]:[]),w0,...(u?[u]:[]),...(a===2?["AI"]:[]),w2]}}return null};
-  if(name.startsWith("AI ")){const r=tryRest(name.slice(3),1);if(r)return r}
-  return tryRest(name,2)||tryRest(name,0)||name.split(" ");
+      if((u===""&&f===0)||(u!==""&&BW[m].includes(u)))return[...(a===1?["AI"]:[]),w0,...(u?[u]:[]),...(a===2?["AI"]:[]),w2]}}return null};
+  const go=(s,a)=>tryRest(s,a,0,1)||tryRest(s,a,1,0);
+  if(name.startsWith("AI ")){const r=go(name.slice(3),1);if(r)return r}
+  return go(name,2)||go(name,0)||name.split(" ");
 }
 function renderList(){
   let list=[...rows.values()].map(r=>({...r,my:mine.get(r.slug)||0}));
@@ -328,8 +393,9 @@ $("dislike").addEventListener("click",()=>vote(-1));
 
 document.addEventListener("keydown",e=>{
   const t=e.target instanceof Element?e.target:document.body;
-  if(t.closest("input,textarea,select,button"))return;
-  if(e.key===" "){e.preventDefault();spin()}
+  if(t.closest("input,textarea,select")||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key===" "){if(t.closest("button"))return;e.preventDefault();spin()}
+  else if(e.key==="s"||e.key==="S")doSwap();
   else if(e.key==="l"||e.key==="L")vote(1);
   else if(e.key==="d"||e.key==="D")vote(-1);
 });
