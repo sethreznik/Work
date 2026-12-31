@@ -1,11 +1,15 @@
 /**
- * Lift log for Stretch quest. See ../README.md for setup.
- * Reads and writes the "Lifts" tab only, and only for requests with the right key.
+ * Lift and weight log for Stretch quest. See ../README.md for setup.
+ * Works only for requests with the right key. It writes to two places: new rows in the "Lifts" tab,
+ * and columns A to E of the weight tab. It never deletes anything, and it replaces a weight only when asked.
  */
 const KEY = ''; // make up a private key, 12+ characters. Never commit it.
 
 const TAB = 'Lifts';
 const HEADS = ['Date', 'Exercise', 'Set', 'Weight (lb)', 'Dumbbells', 'Reps', 'Total (lb)', 'ID'];
+const WEIGHT_GID = 427317326; // the weight tab, by its permanent id so it can be renamed
+const WHEADS = ['Day', 'Date', 'Weight', 'Current loss', 'Rolling Average'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -17,6 +21,7 @@ function doPost(e) {
   if (KEY.length < 12) return json_({ ok: false, error: 'setup' });
   if (!b || b.key !== KEY) return json_({ ok: false, error: 'key' });
   const sets = Array.isArray(b.sets) ? b.sets.filter(valid_).slice(0, 500) : [];
+  const weights = Array.isArray(b.weights) ? b.weights.filter(validW_).slice(0, 60) : [];
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -43,10 +48,49 @@ function doPost(e) {
       s.getRange(at, 1, add.length, 1).setNumberFormat('m/d/yy');
       SpreadsheetApp.flush();
     }
-    return json_({ ok: true, rows: read_(ss, s), url: ss.getUrl() + '#gid=' + s.getSheetId() });
+    const w = weights_(ss, weights);
+    return json_({ ok: true, weights: w.rows, weightResults: w.results, weightError: w.error, rows: read_(ss, s), url: ss.getUrl() + '#gid=' + s.getSheetId() });
   } finally {
     lock.releaseLock();
   }
+}
+
+/* One row per day, laid out like the rows typed by hand:
+   loss from the first weight, and the average of the 7 weigh-ins before this one. */
+function weights_(ss, list) {
+  const s = ss.getSheets().filter(function (x) { return x.getSheetId() === WEIGHT_GID; })[0];
+  if (!s || s.getRange(1, 1, 1, 5).getValues()[0].join('|') !== WHEADS.join('|')) return { rows: [], results: [], error: 'wshape' };
+  const tz = ss.getSpreadsheetTimeZone(), rows = [];
+  let last = 1;
+  s.getRange(2, 1, Math.max(1, s.getLastRow() - 1), 6).getValues().forEach(function (r, i) {
+    if (r.some(function (v) { return v !== ''; })) last = i + 2;
+    if (r[1] instanceof Date) rows.push({ row: i + 2, date: Utilities.formatDate(r[1], tz, 'yyyy-MM-dd'), weight: typeof r[2] === 'number' ? r[2] : null });
+  });
+  const results = list.sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (x) {
+    const hit = rows.filter(function (r) { return r.date === x.date; }).pop();
+    if (hit) {
+      if (hit.weight === x.weight) return { date: x.date, status: 'ok' };
+      if (hit.weight !== null && x.replace !== true) return { date: x.date, status: 'conflict', weight: hit.weight };
+      s.getRange(hit.row, 3).setValue(x.weight);
+      hit.weight = x.weight;
+      return { date: x.date, status: 'ok' };
+    }
+    if (rows.some(function (r) { return r.date > x.date; })) return { date: x.date, status: 'older' };
+    const n = ++last;
+    if (n > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), 100);
+    const p = x.date.split('-').map(Number);
+    s.getRange(n, 1, 1, 3).setValues([[DAYS[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()], serial_(x.date), x.weight]]);
+    s.getRange(n, 2).setNumberFormat('m/d/yy');
+    if (n > 2) s.getRange(n, 4).setFormula('=$C$2-C' + n);
+    if (n > 8) s.getRange(n, 5).setFormula('=AVERAGE(C' + (n - 7) + ':C' + (n - 1) + ')').setNumberFormat('0.0');
+    rows.push({ row: n, date: x.date, weight: x.weight });
+    return { date: x.date, status: 'ok' };
+  });
+  return { results: results, rows: rows.filter(function (r) { return r.weight !== null; }).map(function (r) { return { date: r.date, weight: r.weight }; }) };
+}
+
+function validW_(r) {
+  return r && /^\d{4}-\d\d-\d\d$/.test(r.date) && num_(r.weight, 50, 700);
 }
 
 function read_(ss, s) {

@@ -44,6 +44,7 @@ canvas{display:block;width:100%;image-rendering:pixelated;aspect-ratio:4/3}
 #list{list-style:none;margin:14px 0;padding:0;display:grid;gap:12px}
 #list li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 12px;padding:8px;align-items:center}
 #list li.on{background:var(--gold)}
+#wf{display:grid;gap:14px}#wch svg{display:block;width:100%;height:auto}
 #lift{display:grid;gap:14px}.stp{display:flex;gap:9px}.stp button{flex:none;padding:6px 10px}.stp input{text-align:center;font-size:28px;padding:2px;-moz-appearance:textfield}.stp input::-webkit-inner-spin-button{display:none}
 #sets,#hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}#sets li,#hist li{display:flex;justify-content:space-between;align-items:center;gap:10px}#sets button,#hist button{font-size:19px;padding:4px 10px}
 #list .name,.card .name{background:none;box-shadow:none;padding:0;text-align:left;font-weight:400;font-size:23px;line-height:1.2}
@@ -64,10 +65,10 @@ label{display:grid;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:1
 #log li{display:flex;justify-content:space-between;gap:10px;align-items:center}
 #log button{font-size:19px;padding:4px 10px}
 #msg{min-height:1.5em}
-@media(max-width:760px){#goals+#mins{margin-left:0}#play{grid-template-columns:minmax(0,1fr)}.band{padding-block:22px}}
+@media(max-width:760px){#goals+#mins{margin-left:0}#modes{gap:10px;flex-wrap:nowrap}#modes button{font-size:21px;padding:8px 11px}#play{grid-template-columns:minmax(0,1fr)}.band{padding-block:22px}}
 </style><script src="config.js"></script></head><body>
 <header class="band"><h1>Stretch quest</h1>
-<div class="row" id="modes" role="group" aria-label="Mode"><button data-mode="stretch">Stretch</button><button data-mode="lift">Lift weights</button></div></header>
+<div class="row" id="modes" role="group" aria-label="Mode"><button data-mode="stretch">Stretch</button><button data-mode="lift">Lift weights</button><button id="wgo">Weigh in</button></div></header>
 <div class="band" style="padding-bottom:0"><div class="row"><div class="row" id="goals" role="group" aria-label="What to work on"></div><div class="row" id="mins" role="group" aria-label="Session length"></div></div></div>
 <main class="band" id="play">
 <section class="panel" aria-label="Demonstration and timer">
@@ -90,9 +91,11 @@ label{display:grid;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:1
 <section class="band tealb"><h2 id="lt">All moves</h2><div id="lib"></div></section>
 <section class="band deep"><h2>Your progress</h2>
 <div id="prog">
+<div class="panel" id="wpan"><h3>Weight</h3><form id="wf"><div class="two"><label>Pounds<input id="bw" type="number" inputmode="decimal" min="50" max="700" step="0.1" required></label><label>Date<input id="bd" type="date" required></label></div><button class="go">Save weight</button></form>
+<p id="wmsg" role="status"></p><div class="row" id="wask" hidden><button id="wrep">Replace it</button><button id="wkeep">Keep the sheet's</button></div><p id="wsum"></p><div id="wch"></div></div>
 <div class="panel"><h3>This week</h3><div id="week"></div><p id="tot"></p><h3>Log</h3><ul id="log"></ul></div>
-<div class="panel"><h3>Lifting</h3><label>Move<select id="pick"></select></label><div id="best"></div><ul id="hist"></ul>
-<h3>Google Sheet</h3><p id="shs" role="status"></p><div class="row"><button id="send" class="go">Send sets</button></div><p id="slk" hidden><a id="sln" style="color:#a01d30">Open the sheet</a></p>
+<div class="panel"><h3>Lifting</h3><label>Move<select id="pick"></select></label><div id="best"></div><ul id="hist"></ul></div>
+<div class="panel" id="gs"><h3>Google Sheet</h3><p id="shs" role="status"></p><div class="row"><button id="send" class="go">Send sets</button></div><p id="slk" hidden><a id="sln" style="color:#a01d30">Open the sheet</a></p>
 <form id="kf" hidden><label>Sheet key<input id="skey" type="password" autocomplete="current-password" required></label><button style="margin-top:12px">Connect sheet</button></form><button id="unkey" hidden>Forget key on this device</button></div>
 <form class="panel" id="chk"><h3>Flexibility check-in</h3>
 <p>Once a week is enough. For the calf test, face a wall and find the furthest your big toe can be from it while your knee still touches and your heel stays down.</p>
@@ -402,9 +405,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function progress(){recs.sort((a,b)=>a.at-b.at);const ss=recs.filter(r=>r.kind==='session'),ck=recs.filter(r=>r.kind==='check').slice(-6),ls=recs.filter(r=>r.kind==='set'),days=new Set([...ss,...ls].map(r=>day(r.at)));
  $('week').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date;d.setDate(d.getDate()-6+i);const y=days.has(day(d));return`<span><i class="${y?'y':''}" role="img" aria-label="${y?'stretched':'no session'}"></i>${d.toLocaleDateString(undefined,{weekday:'short'}).slice(0,2)}</span>`}).join('');
  $('tot').textContent=ss.length?`${ss.length} ${ss.length===1?'session':'sessions'} so far, ${mm(ss.reduce((a,r)=>a+r.secs,0))} in all.`:'Finish a session and its day fills in.';
- const lines=recs.filter(r=>r.kind!=='set');Object.values(ls.reduce((o,r)=>{(o[day(r.at)]??=[]).push(r);return o},{})).forEach(g=>lines.push({at:g.at(-1).at,g}));lines.sort((a,b)=>a.at-b.at);
+ const lines=recs.filter(r=>r.kind!=='set'&&r.kind!=='weight');Object.values(ls.reduce((o,r)=>{(o[day(r.at)]??=[]).push(r);return o},{})).forEach(g=>lines.push({at:g.at(-1).at,g}));lines.sort((a,b)=>a.at-b.at);
  $('log').innerHTML=(lines.slice(-6).reverse().map(r=>r.g?`<li><span>${sd(r.at)}: lifted, ${r.g.length} ${r.g.length===1?'set':'sets'}, ${new Set(r.g.map(x=>x.lift)).size} ${new Set(r.g.map(x=>x.lift)).size===1?'move':'moves'}</span></li>`:`<li><span>${sd(r.at)}: ${r.kind==='check'?'check-in':`${mm(+r.secs)}, ${r.moves.length} ${r.moves.length===1?'move':'moves'}`}</span><button data-del="${esc(r.id)}">Remove</button></li>`).join('')||'<li>No entries yet.</li>');
- lifts();const u=$('unit').value,cv=v=>u==='in'?v/2.54:v,f=v=>cv(+v).toFixed(1).replace('.0','');const mx=Math.max(12,...ck.map(r=>Math.max(+r.l,+r.r)));
+ lifts();weightView();const u=$('unit').value,cv=v=>u==='in'?v/2.54:v,f=v=>cv(+v).toFixed(1).replace('.0','');const mx=Math.max(12,...ck.map(r=>Math.max(+r.l,+r.r)));
  $('reach').innerHTML=ck.length?ck.map(r=>`<div class="hb"><span>${sd(r.at)}</span><span><i style="width:${+r.l/mx*100}%"></i><i style="width:${+r.r/mx*100}%"></i></span><span>L ${f(r.l)}<br>R ${f(r.r)}</span></div>`).join('')+`<p>Toe to wall, in ${u==='in'?'inches':'centimetres'}.</p>`:'<p>Save a check-in to start the chart.</p>';
  $('cross').innerHTML=ck.length?ck.map(r=>`<div class="hb"><span>${sd(r.at)}</span><span><i style="width:${+r.c*20}%"></i></span><span>${+r.c} of 5</span></div>`).join(''):'<p>Level 5 is the goal: no hands, sitting tall.</p>'}
 function lifts(){const id=$('pick').value||'squat',a=setsOf(id),g=Object.values(a.reduce((o,r)=>{(o[day(r.at)]??=[]).push(r);return o},{})).slice(-7);
@@ -413,25 +416,48 @@ function lifts(){const id=$('pick').value||'squat',a=setsOf(id),g=Object.values(
  const n=pending().length;if(!busy)$('shs').textContent=shNote||(n?`${n} ${n===1?'set is':'sets are'} waiting to go to the Lifts tab.`:ls0()?'Every set is in your sheet.':'Finished workouts go to the Lifts tab of your sheet.');$('send').disabled=busy||!n}
 /* ---- Google Sheet, through apps-script/Code.gs. The key lives only in this browser. ---- */
 const API=window.STRETCH_API||'';let key=store('key')||'',busy=false,shNote='';
-const pending=()=>recs.filter(r=>r.kind==='set'&&!r.sheet),ls0=()=>recs.some(r=>r.kind==='set');
+const pending=()=>recs.filter(r=>r.kind==='set'&&!r.sheet),pendW=()=>recs.filter(r=>r.kind==='weight'&&!r.sheet&&r.has===undefined),ls0=()=>recs.some(r=>r.kind==='set');
 const pad=n=>String(n).padStart(2,'0');
 const rowOf=r=>{const m=by[r.lift],d=new Date(r.at);return{id:r.id,date:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,exercise:m.n,set:setsOf(r.lift).filter(x=>day(x.at)===day(r.at)).findIndex(x=>x.id===r.id)+1,weight:+r.w,dumbbells:m.nb,reps:+r.r}};
 const bad={key:'That key was not accepted. Check it against the one in your Apps Script.',shape:'There is already a Lifts tab laid out differently. Rename it, then try again.',setup:'Set a KEY of at least 12 characters in the Apps Script, then deploy a new version.'};
 function keyUi(){$('kf').hidden=!API||!!key;$('unkey').hidden=!key;$('send').hidden=!key}
-/* sends unsent sets and brings back any the sheet has that this device does not */
-async function send(quiet){if(busy)return;const q=pending();
- if(!API||!key){shNote=API?'Enter your sheet key below to send lifts to your sheet.':'The sheet is not set up yet. Your sets are saved on this device.';if(!quiet)say(shNote);progress();return}
+/* ---- body weight: one entry a day ---- */
+let wnote='',touched=false;const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,nice=s=>{const p=s.split('-');return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const today=()=>{const t=ymd(new Date);$('bd').max=t;if(!touched)$('bd').value=t};
+const wlist=()=>{const o={};for(const r of store('wts')||[])if(/^\d{4}-\d\d-\d\d$/.test(r.date)&&r.weight>0)o[r.date]=+r.weight;for(const r of recs)if(r.kind==='weight'&&(r.has===undefined)&&(!r.sheet||!(r.date in o)))o[r.date]=+r.w;return Object.entries(o).sort((a,b)=>a[0]<b[0]?-1:1)};
+function weightView(){const a=wlist(),c=recs.find(r=>r.kind==='weight'&&r.has!==undefined);$('wask').hidden=!c;
+ $('wmsg').textContent=c?`Your sheet already has ${+c.has} lb for ${nice(c.date)}. Replace it with ${+c.w} lb?`:wnote||(key?'':'Weights save on this device until your sheet is connected.');
+ if(!a.length){$('wsum').textContent='Save a weight to start the chart.';$('wch').innerHTML='';return}
+ const z=a.at(-1),f=a[0],d=+(f[1]-z[1]).toFixed(1);$('wsum').textContent=`Latest: ${z[1]} lb on ${nice(z[0])}.`+(a.length>1&&d?` ${Math.abs(d)} lb ${d>0?'down':'up'} from ${f[1]}.`:'');
+ const v=a.slice(-30);if(v.length<2){$('wch').innerHTML='';return}
+ const t=s=>Date.parse(s+'T00:00Z'),lo=Math.floor(Math.min(...v.map(x=>x[1]))-1),hi=Math.ceil(Math.max(...v.map(x=>x[1]))+1),x0=t(v[0][0]),x1=t(z[0]),X=s=>46+(t(s)-x0)/(x1-x0||1)*244,Y=n=>12+(hi-n)/(hi-lo)*96,pt=v.map(x=>[X(x[0]).toFixed(1),Y(x[1]).toFixed(1)]);
+ $('wch').innerHTML=`<svg viewBox="0 0 300 140" role="img" aria-label="Your last ${v.length} weigh-ins, from ${v[0][1]} to ${z[1]} pounds"><g fill="#2a0d18" font-size="17"><text x="0" y="18">${hi}</text><text x="0" y="112">${lo}</text><text x="46" y="134">${nice(v[0][0])}</text><text x="294" y="134" text-anchor="end">${nice(z[0])}</text></g><path d="M46 12H294M46 108H294" stroke="#d9b98a" stroke-width="2"/><polyline points="${pt.join(' ')}" fill="none" stroke="#14686b" stroke-width="3"/>${pt.map((p,i)=>`<rect x="${p[0]-3}" y="${p[1]-3}" width="6" height="6" fill="${i===pt.length-1?'#c23a2b':'#14686b'}"/>`).join('')}</svg>`}
+/* sends unsent sets and weights and brings back any the sheet has that this device does not */
+let again=false;
+async function send(quiet){if(busy){again=true;return}const q=pending(),qw=pendW();
+ if(!API||!key){shNote=API?'Enter your sheet key below to connect your sheet.':'The sheet is not set up yet. Your sets are saved on this device.';if(!quiet)say(shNote);progress();return}
  busy=true;shNote='';const out=quiet?[]:q;if(!quiet)$('shs').textContent='Sending to your sheet...';
- try{const x=await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key,sets:out.map(rowOf)}),signal:AbortSignal.timeout?.(30000)})).json();
+ try{const x=await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key,sets:out.map(rowOf),weights:qw.map(r=>({date:r.date,weight:r.w,replace:!!r.rep}))}),signal:AbortSignal.timeout?.(30000)})).json();
   if(!x.ok){if(x.error==='key'){key='';store('key','')}throw{code:x.error}}
   const inSheet=new Set(x.rows.map(r=>r.id)),have=new Set(recs.map(r=>r.id)),gone=new Set(store('gone')||[]);
   recs.forEach(r=>{if(inSheet.has(r.id))r.sheet=true});
   for(const r of x.rows){const m=L.find(m=>m.n===r.exercise),d=/^(\d{4})-(\d\d)-(\d\d)$/.exec(r.date);if(!m||!d||have.has(r.id)||gone.has(r.id)||!/^r[0-9a-z]{6,40}$/.test(r.id)||!(r.weight>0&&r.reps>0))continue;
    recs.push({id:r.id,kind:'set',at:+new Date(+d[1],d[2]-1,+d[3],12,+r.set||0),lift:m.id,w:+r.weight,r:+r.reps,sheet:true})}
+  if(Array.isArray(x.weights)){if(!x.weightError)store('wts',x.weights.slice(-400));
+   for(const z of x.weightResults||[]){const r=qw.find(r=>r.date===z.date);if(!r||!recs.includes(r))continue;if(z.status==='ok'){r.sheet=true;wnote=`${+r.w} lb for ${nice(r.date)} is in your sheet.`}else if(z.status==='conflict')r.has=z.weight;else if(z.status==='older'){recs=recs.filter(y=>y!==r);wnote=`${nice(r.date)} is earlier than your last weigh-in and has no row in the sheet, so add that one there by hand.`}}
+   if(x.weightError&&qw.length)wnote='The weight tab was not found or its columns have changed, so nothing was written there. Your weight is saved on this device.'}
+  else if(qw.length)wnote='Your Apps Script is an older version. Paste in the new code and deploy a new version. Your weight is saved on this device.';
   cache();if(/^https:\/\/docs\.google\.com\//.test(x.url)){$('sln').href=x.url;$('slk').hidden=false}
   if(!quiet){const n=out.filter(r=>r.sheet).length;shNote=n?`Sent ${n} ${n===1?'set':'sets'} to the Lifts tab.`:'Connected. Your sheet is up to date.';say(shNote)}
  }catch(e){shNote=bad[e?.code]||(quiet?'':'The sheet did not confirm. Your sets are safe on this device, so try again shortly.');if(shNote)say(shNote)}
- busy=false;keyUi();progress();if(LM())draw()}
+ if(shNote&&!wnote&&qw.some(r=>!r.sheet&&r.has===undefined))wnote='Saved on this device. It has not reached your sheet yet.';
+ busy=false;keyUi();progress();if(LM())draw();if(again){again=false;if(key&&(pending().length||pendW().length))send(!pending().length)}}
+$('wf').onsubmit=e=>{e.preventDefault();const w=Math.round(+$('bw').value*10)/10,date=$('bd').value;if(!(w>=50&&w<=700)||!date||date>ymd(new Date))return;
+ recs=recs.filter(r=>!(r.kind==='weight'&&r.date===date));wnote=key?'Sending to your sheet...':`Saved ${w} lb for ${nice(date)} on this device.`;save({kind:'weight',at:Date.now(),date,w});$('bw').value='';touched=false;today();beep(523,784);if(key)send(true)};
+$('bd').onchange=()=>{touched=true};
+$('wrep').onclick=()=>{const r=recs.find(r=>r.has!==undefined);if(!r)return;delete r.has;r.rep=true;wnote='Sending to your sheet...';cache();progress();send(true)};
+$('wkeep').onclick=()=>{recs=recs.filter(r=>r.has===undefined);wnote="Kept the weight in your sheet.";cache();progress()};
+$('wgo').onclick=()=>{$('wpan').scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'start'});$('bw').focus({preventScroll:true})};
 /* ---- events ---- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.mode){if(!run&&d.mode!==S.mode){S.mode=d.mode;rest=0;say('');if(LM()){if(!S.ll.length)return plan();if(!by[S.lv])S.lv=S.ll[0];fill()}demo0=performance.now();shift=0;keep();draw()}}else if(d.p)plan(d.p);else if(d.hop)hop(+d.hop);
@@ -459,13 +485,13 @@ $('pick').innerHTML=L.map(m=>`<option value="${m.id}">${m.n}</option>`).join('')
 $('snd').onclick=()=>{S.snd=!S.snd;keep();draw();beep(660)};
 $('unit').onchange=()=>{keep();progress()};
 $('chk').onsubmit=e=>{e.preventDefault();const k=$('unit').value==='in'?2.54:1,l=$('kl').value,r=$('kr').value;if(l===''||r===''){($('kl').value===''?$('kl'):$('kr')).focus();return}save({kind:'check',at:Date.now(),l:+l*k,r:+r*k,c:+$('lc').value});$('kl').value=$('kr').value=''};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&run?.on){run.on=false;draw()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)today();if(document.hidden&&run?.on){run.on=false;draw()}});
 /* ---- boot ---- */
 function boot(d){d=d||{};const s=d.S||store('state')||{};recs=(store('recs')||[]).map(({up,...r})=>r);
  if(G.some(g=>g[0]===s.goal))S.goal=s.goal;if([5,10,15].includes(s.mins))S.mins=s.mins;if(s.snd===false)S.snd=false;if(s.unit)$('unit').value=s.unit;if(s.mode==='lift')S.mode='lift';if(PL[s.plan])S.plan=s.plan;S.ll=(s.ll||[]).filter(i=>by[i]?.nb);S.sw=s.sw||{};S.lv=by[s.lv]?.nb?s.lv:S.ll[0]||'squat';
  if(d.f)for(const i in d.f)if($(i))$(i).value=d.f[i];
  const l=(s.list||[]).filter(x=>by[x.id]);demo0=prev=performance.now();if(d.S&&l.length){S.list=l;S.view=by[s.view]?s.view:l[0].id;if(d.run&&d.run.steps?.every(x=>by[x.id])){run={...d.run,on:false}}draw()}else suggest();if(LM()){if(!S.ll.length)plan();else fill()}demo0=seatTill=performance.now()+(d.S?0:3500);draw();
- progress();requestAnimationFrame(frame);keyUi();if(key)send(true)}
+ progress();requestAnimationFrame(frame);today();keyUi();if(key)send(true)}
 if(location.hash==='#sheet')window.SQ={M:[...M,...L,SIT],figure};
 boot();
 }</script></body></html>
