@@ -57,8 +57,8 @@ dialog header{position:sticky;top:0;background:#fff;padding:8px 16px;border-bott
 #rng button[aria-pressed=true]{background:var(--ink);color:#fff}
 #tip{position:fixed;z-index:9;left:0;top:0;background:var(--ink);color:#fff;padding:8px 12px;pointer-events:none;white-space:pre-line;line-height:1.2;max-width:min(330px,calc(100vw - 16px))}
 #gbar{position:relative;padding-top:98px}#gbar canvas{position:absolute;top:0;width:60px;height:96px;aspect-ratio:auto;transform:translateX(-50%)}
-#gtrack{height:26px;background:var(--line)}#gtrack i{display:block;height:100%;background:#007a9b}
-.ends{display:flex;justify-content:space-between;color:var(--soft)}.hero{font-size:44px;line-height:1}
+#gtrack{height:26px;display:flex;gap:3px}#gtrack span{background:var(--line);flex:1 1 0}#gtrack span:hover,#gtrack span:focus{outline:2px solid var(--ink)}#gtrack i{display:block;height:100%;background:#007a9b}
+#gends{position:relative;height:24px;color:var(--soft)}#gends span{position:absolute;transform:translateX(-50%)}#gends span:first-child{transform:none}#gends span:last-child{transform:translateX(-100%)}#gall{display:block}#gends .on{color:var(--ink)}.hero{font-size:44px;line-height:1}
 #pace{list-style:none;margin:0;padding:0}#pace li{display:grid;grid-template-columns:52px minmax(0,1fr) 116px;gap:10px;align-items:center;min-height:36px}#pace li:hover,#pace li:focus{background:var(--tint)}#pace li.gap{display:block;color:var(--soft);padding:5px 0}
 #pace b{font-weight:400;text-align:right}#pace .tr{position:relative;height:18px}#pace .tr i{position:absolute;inset:0 auto 0 0;background:#007a9b}#pace .tr i.up{background:#e4573d}#pace .tr::after{content:"";position:absolute;top:-9px;bottom:-9px;width:2px;background:var(--line);left:var(--z)}
 @media(max-width:760px){#play{grid-template-columns:minmax(0,1fr);gap:14px}nav{width:100%;justify-content:space-between}nav button{padding:6px 8px}#list li,#sum{scroll-margin:20px}}
@@ -81,8 +81,8 @@ dialog header{position:sticky;top:0;background:#fff;padding:8px 16px;border-bott
 <details id="plan"><summary><span id="sum"></span></summary><div><ol id="list"></ol><div class="row"><button id="addm">Add a move</button><button id="edit" class="txt">Edit</button><button id="again" class="txt">Suggest again</button><button id="snd" class="txt"></button></div></div></details>
 </div></main>
 <section class="view" id="v-weight" hidden><div class="stack"><div id="wpan"><h2>Weigh in</h2><form id="wf"><div class="two"><label>Pounds<input id="bw" type="number" inputmode="decimal" min="50" max="700" step="0.1" required></label><label>Date<input id="bd" type="date" required></label></div><button class="go">Save weight</button></form>
-<p id="wmsg" role="status"></p><div class="row" id="wask" hidden><button id="wrep">Replace it</button><button id="wkeep">Keep the sheet's</button></div></div><div id="gbox"><h2>Progress to goal</h2><div id="gview"><p><span class="hero" id="gpct"></span> <span id="gtxt"></span></p><div id="gbar" tabindex="0" role="img"><canvas id="gcv" width="60" height="96" aria-hidden="true"></canvas><div id="gtrack"><i></i></div></div><div class="ends"><span id="gs0"></span><span id="gs1"></span></div><button id="gedit" class="txt" style="justify-self:start">Change goal</button></div>
-<form id="gf"><label>Goal weight in pounds<input id="gw" type="number" inputmode="decimal" min="80" max="600" step="0.1" required></label><button class="go" style="margin-top:12px">Set goal</button></form></div></div>
+<p id="wmsg" role="status"></p><div class="row" id="wask" hidden><button id="wrep">Replace it</button><button id="wkeep">Keep the sheet's</button></div></div><div id="gbox"><h2>Progress to goal</h2><div id="gview"><p class="hero" id="gpct"></p><p id="gtxt"></p><div id="gbar" tabindex="0" role="group"><canvas id="gcv" width="60" height="96" aria-hidden="true"></canvas><div id="gtrack"></div></div><div id="gends"></div><small id="gall"></small><button id="gedit" class="txt" style="justify-self:start">Change goal</button></div>
+<form id="gf"><label>Goal weight in pounds<input id="gw" type="number" inputmode="decimal" min="80" max="600" step="0.1" required></label><div class="two" style="margin:12px 0"><label>Phase size<select id="gz"><option value="5">5 lb</option><option value="10">10 lb</option><option value="15">15 lb</option></select></label><label>Hold after each<select id="gh"><option value="0">No hold</option><option value="14">2 weeks</option><option value="28">4 weeks</option></select></label></div><button class="go">Set goal</button></form></div></div>
 <div class="stack"><div><h2>Trend</h2><p id="wsum"></p><div id="tview"><div class="row" id="rng" role="group" aria-label="Time range"><button data-r="30">1 month</button><button data-r="91">3 months</button><button data-r="0">All</button></div><div class="key" style="margin:12px 0"><span><i></i>7-day average</span><span><i class="d"></i>Weigh-in</span></div><div id="wch" tabindex="0" role="group" aria-label="Weight trend. Use the left and right arrow keys to read each day."></div><small id="tnote"></small></div></div>
 <div id="pbox"><h2>Monthly change</h2><ul id="pace"></ul></div></div></section>
 <section class="view" id="v-log" hidden>
@@ -410,7 +410,7 @@ function weightView(){const a=wlist().filter(x=>x[0]>=SINCE),c=recs.find(r=>r.ki
  if(!a.length){$('wsum').textContent=`Fresh start. Your first weigh-in of ${SINCE.slice(0,4)} is your new starting point.${store('goal')?` Goal: ${lb(store('goal'))} lb.`:''}`;$('tview').hidden=$('pbox').hidden=true;goal(a);return}
  
  const z=a.at(-1),f=a[0],d=+(f[1]-z[1]).toFixed(1);$('wsum').textContent=`Latest: ${z[1]} lb on ${nice(z[0])}.`+(a.length>1&&d?` ${Math.abs(d)} lb ${d>0?'down':'up'} from ${f[1]}.`:'');
- const W=wstats(a);trend(W);pace(W);goal(a)}
+ const W=wstats(a);trend(W);pace(W);goal(a,W)}
 /* ---- weight charts ---- */
 const DAY=864e5,tms=s=>Date.parse(s+'T00:00Z'),dstr=(t,o)=>new Date(t).toLocaleDateString(undefined,{timeZone:'UTC',...o}),lb=n=>(+n).toFixed(1).replace(/\.0$/,'');
 let range=0,PLOT=null,cur=-1;
@@ -435,7 +435,7 @@ function read(i){if(!PLOT)return;cur=Math.max(0,Math.min(PLOT.v.length-1,i));con
  const w=$('xw'),av=$('xa');w.setAttribute('cx',xx);w.setAttribute('cy',PLOT.Y(x.w));w.style.display=x.fill?'none':'';av.style.display=x.avg===null?'none':'';if(x.avg!==null){av.setAttribute('cx',xx);av.setAttribute('cy',PLOT.Y(x.avg))}
  tip(`${dstr(x.t,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}\n${x.fill?`Sheet: ${lb(x.w)} lb (repeated)`:`Weigh-in: ${lb(x.w)} lb`}${x.avg===null?'':`\n7-day average: ${x.avg.toFixed(1)} lb`}`,b.left+xx*k,b.top+4)}
 const near=e=>{if(!PLOT)return;const b=$('wch').getBoundingClientRect(),x=(e.clientX-b.left)*PLOT.wd/b.width;let n=0;PLOT.v.forEach((q,i)=>{if(Math.abs(PLOT.X(q.t)-x)<Math.abs(PLOT.X(PLOT.v[n].t)-x))n=i});read(n)};
-function tip(t,x,y,side){const e=$('tip');tipAt=performance.now();e.textContent=t;e.hidden=false;const w=e.offsetWidth,h=e.offsetHeight;let l=x-w/2,u=side?y:y-h-8;l=Math.max(8,Math.min(innerWidth-w-8,l));if(u<8)u=8;e.style.transform=`translate(${Math.round(l)}px,${Math.round(u)}px)`}
+function tip(t,x,y,side){const e=$('tip');tipAt=performance.now();e.textContent=t;e.hidden=false;const w=e.offsetWidth,h=e.offsetHeight;let l=x-w/2,u=side?(y+h>innerHeight-8?y-h-50:y):y-h-8;l=Math.max(8,Math.min(innerWidth-w-8,l));if(u<8)u=8;e.style.transform=`translate(${Math.round(l)}px,${Math.round(u)}px)`}
 let tipAt=0;const blurTip=()=>{if(performance.now()-tipAt>700)untip()};
 const untip=()=>{$('tip').hidden=true;$('xh')?.setAttribute('visibility','hidden')};
 /* change in the 7-day average across each month; a month after a long gap starts from its own first weigh-in */
@@ -447,10 +447,23 @@ function pace(d){const ok=d.filter(x=>x.lvl!==null),by={};ok.forEach(x=>(by[x.s.
   const full=`${yr}${q.now?' so far':''}\n${q.a.lvl.toFixed(1)} to ${q.z.lvl.toFixed(1)} lb average\n${dstr(q.a.t,o)} to ${dstr(q.z.t,o)}\n${n==='0.0'?'No change':`${q.ch<0?'Down':'Up'} ${n} lb, about ${(Math.abs(q.ch)/q.days*7).toFixed(1)} lb a week`}`;
   return`<li tabindex="0" data-tip="${full}"><span>${dstr(tms(q.k+'-01'),{month:'short'})}</span><span class="tr" style="--z:${z}%"><i class="${q.ch>0?'up':''}" style="left:${q.ch>0?z-w:z}%;width:${w}%"></i></span><b>${t}</b></li>`}).join('')}
 let gedit=false;
-function goal(a){const g=+store('goal')||0;$('gbox').hidden=!a.length&&g>0&&!gedit;if(!a.length){$('gview').hidden=true;$('gf').hidden=g>0&&!gedit;return}const s0=a[0][1],now=a.at(-1)[1],show=g>0&&!gedit;$('gview').hidden=!show;$('gf').hidden=show;if(!show)return;
- const all=s0-g,k=all?Math.max(0,Math.min(1,(s0-now)/all)):1,left=Math.abs(now-g),hit=!all||(all>0?now<=g:now>=g);
- $('gpct').textContent=(hit?100:Math.min(99,Math.round(k*100)))+'%';$('gtxt').textContent=hit?'You made it to your goal!':`of the way, ${lb(left)} lb to go`;$('gtrack').firstChild.style.width=k*100+'%';$('gcv').style.left=`clamp(24px,${k*100}%,calc(100% - 24px))`;
- $('gs0').textContent=`Start ${lb(s0)}`;$('gs1').textContent=`Goal ${lb(g)}`;const t=`Start: ${lb(s0)} lb on ${nice(a[0][0])}\nNow: ${lb(now)} lb on ${nice(a.at(-1)[0])}\nGoal: ${lb(g)} lb\n${hit?'Goal reached':`${lb(left)} lb to go`}`;$('gbar').dataset.tip=t;$('gbar').setAttribute('aria-label',t.replace(/\n/g,'. '));walker(0)}
+/* The goal in phases, worked out from the weigh-ins alone. A phase is done when the 7-day average reaches its target, then comes the hold. */
+const SLIP=3,phaseSet=()=>{const q=store('phase')||{};return{z:[5,10,15].includes(q.z)?q.z:10,h:[0,14,28].includes(q.h)?q.h:14}};
+function phases(s0,g,W){const{z,h}=phaseSet(),dir=s0>=g?1:-1,n=Math.max(1,Math.round(Math.abs(s0-g)/z)),list=[];
+ for(let i=0;i<n;i++)list.push({from:i?list[i-1].to:s0,to:i===n-1?g:Math.round(s0-dir*z*(i+1))});
+ let i=0,free=0;for(const x of W){if(i>=n)break;if(x.avg===null||x.t<free)continue;if(dir*(x.avg-list[i].to)<=.05){list[i].done=x.t;free=list[i].hold=x.t+h*DAY;i++}}
+ return{list,i,n,dir,free:i<n?free:0}}
+function goal(a,W){const g=+store('goal')||0;$('gbox').hidden=!a.length&&g>0&&!gedit;if(!a.length){$('gview').hidden=true;$('gf').hidden=g>0&&!gedit;return}const show=g>0&&!gedit;$('gview').hidden=!show;$('gf').hidden=show;if(!show)return;
+ const s0=a[0][1],z=W.at(-1),now=z.avg??z.w,P=phases(s0,g,W),{list,i,n,dir}=P,all=Math.abs(s0-g)||1,k=Math.max(0,Math.min(1,dir*(s0-now)/all)),day0=tms(ymd(new Date)),o={month:'short',day:'numeric'};
+ const base=i?list[i-1].to:null,over=i?dir*(now-base):0,slip=over>SLIP,hold=i<n&&day0<P.free,cur=list[Math.min(i,n-1)],left=Math.max(0,dir*(now-cur.to));
+ $('gpct').textContent=slip?`Back to ${lb(base)}`:i>=n?'Goal reached':hold?`Hold at ${lb(base)}`:`Phase ${i+1} of ${n}`;
+ $('gtxt').textContent=slip?`Your average is ${lb(over)} lb ${dir>0?'above':'below'} it. Get back there first. The phases you finished still count.`:i>=n?`Now keep your average within ${SLIP} lb of ${lb(g)}.`:hold?`Phase ${i} done! Stay within ${SLIP} lb until ${dstr(P.free,o)}, then start phase ${i+1}.`:left<.05?`You're at ${lb(cur.to)}. It counts once you have 3 weigh-ins in a week.`:`${lb(cur.from)} to ${lb(cur.to)} lb. ${lb(left)} lb to go.`;
+ const wide=q=>Math.max(.01,Math.abs(q.from-q.to));
+ $('gtrack').innerHTML=list.map((q,j)=>{const f=q.done?1:j===i&&!hold?Math.max(0,Math.min(1,dir*(q.from-now)/wide(q))):0,st=q.done?`Reached ${dstr(q.done,o)}`+(j<n-1&&q.hold>q.done?`\n${day0<q.hold?'Holding':'Held'} until ${dstr(q.hold,o)}`:''):j===i?(hold?`Starts ${dstr(P.free,o)}`:`${lb(Math.max(0,dir*(now-q.to)))} lb to go`):'Still ahead';
+  return`<span tabindex="0" style="flex-grow:${wide(q)}" data-tip="Phase ${j+1}: ${lb(q.from)} to ${lb(q.to)} lb\n${st}"><i style="width:${f*100}%"></i></span>`}).join('');
+ $('gends').innerHTML=[{w:s0},...list.map((q,j)=>({w:q.to,j}))].map((q,j)=>j===0||j===n||n<=6||j===Math.min(i,n-1)+1?`<span class="${j===Math.min(i,n-1)+1?'on':''}" style="left:${Math.abs(s0-q.w)/all*100}%">${lb(q.w)}</span>`:'').join('');
+ $('gall').textContent=i>=n?'':`Full goal: ${lb(g)} lb, ${Math.min(99,Math.round(k*100))}% of the way.`;$('gcv').style.left=`clamp(24px,${k*100}%,calc(100% - 24px))`;
+ const t=`Start: ${lb(s0)} lb on ${nice(a[0][0])}\n${z.avg===null?'Latest weigh-in':'7-day average'}: ${lb(now)} lb\nGoal: ${lb(g)} lb`;$('gbar').dataset.tip=t;$('gbar').setAttribute('aria-label',t.replace(/\n/g,'. '));walker(0)}
 /* the figure, cut out of its room, walking along the goal bar */
 const WALK={id:'walk',hit:[],f:[[82,95,62,93,64,72,84,66],[74,95,70,89,72,72,76,71],[62,93,82,95,84,66,64,72],[70,89,74,95,76,71,72,72]].map(q=>({h:[72,60],t:3,A:[q[0],q[1],0],B:[q[2],q[3],0],a:[q[4],q[5]],b:[q[6],q[7]],cue:''}))};
 function walker(t){figure(WALK,at(WALK,t,false).p,0);const g=$('gcv').getContext('2d'),I=g.createImageData(60,96);for(let y=0;y<96;y++)for(let x=0;x<60;x++){const c=buf[(y+4)*W+x+43];if(c){const o=(y*60+x)*4,q=rgb[c];I.data.set([q[0],q[1],q[2],255],o)}}g.putImageData(I,0,0)}
@@ -504,9 +517,10 @@ $('done').onclick=()=>{const n=recs.filter(r=>r.kind==='set'&&day(r.at)===day(Da
 $('pick').innerHTML=L.map(m=>`<option value="${m.id}">${m.n}</option>`).join('');$('pick').onchange=lifts;
 $('goal').onchange=()=>{const k=$('goal').value;say('');if(LM())plan(k);else{S.goal=k;suggest()}};$('mins').onchange=()=>{S.mins=+$('mins').value;suggest()};
 $('edit').onclick=()=>{edit=!edit;draw()};$('addm').onclick=()=>{lib();$('dlg').showModal()};$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
-$('gf').onsubmit=e=>{e.preventDefault();store('goal',+$('gw').value);gedit=false;weightView()};$('gedit').onclick=()=>{gedit=true;$('gw').value=store('goal')||'';weightView();$('gw').focus()};
+$('gz').value=phaseSet().z;$('gh').value=phaseSet().h;
+$('gf').onsubmit=e=>{e.preventDefault();store('goal',+$('gw').value);store('phase',{z:+$('gz').value,h:+$('gh').value});gedit=false;weightView()};$('gedit').onclick=()=>{gedit=true;$('gw').value=store('goal')||'';{const q=phaseSet();$('gz').value=q.z;$('gh').value=q.h}weightView();$('gw').focus()};
 {const c=$('wch');c.onpointermove=c.onpointerdown=near;c.onpointerleave=e=>{if(e.pointerType==='mouse')untip()};c.onfocus=()=>{if(c.matches(':focus-visible')&&PLOT)read(PLOT.v.length-1)};c.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k&&PLOT){e.preventDefault();read((cur<0?PLOT.v.length-1:cur)+k)}else if(e.key==='Escape')untip()};
-const from=e=>{const t=e.target.closest?.('[data-tip]');if(t){const b=(t.querySelector('.tr')||t.querySelector('#gtrack')||t).getBoundingClientRect();t.id==='gbar'?tip(t.dataset.tip,b.left+b.width/2,b.bottom+8,1):tip(t.dataset.tip,b.left+b.width/2,b.top)}return t};
+const from=e=>{const t=e.target.closest?.('[data-tip]');if(t){const b=(t.querySelector('.tr')||t.querySelector('#gtrack')||t).getBoundingClientRect();t.closest('#gbar')?tip(t.dataset.tip,b.left+b.width/2,b.bottom+8,1):tip(t.dataset.tip,b.left+b.width/2,b.top)}return t};
 document.addEventListener('pointerover',e=>{if(!from(e)&&e.pointerType==='mouse'&&!c.contains(e.target))untip()});document.addEventListener('pointerdown',e=>{if(!from(e)&&!c.contains(e.target))untip()});document.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))from(e)});document.addEventListener('focusout',blurTip);addEventListener('scroll',blurTip,{passive:true});let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(tab==='weight'){untip();weightView()}},120)})}
 $('snd').onclick=()=>{S.snd=!S.snd;keep();draw();beep(660)};
 $('unit').onchange=()=>{keep();progress()};
