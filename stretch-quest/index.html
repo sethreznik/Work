@@ -50,7 +50,17 @@ dialog header{position:sticky;top:0;background:#fff;padding:8px 16px;border-bott
 .view>*{display:grid;gap:12px}
 #week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:19px;max-width:380px}#week i{display:block;height:26px;background:var(--line);margin-bottom:4px}#week i.y{background:var(--teal)}
 .hb{display:grid;grid-template-columns:62px 1fr 62px;gap:4px 10px;align-items:center;font-size:19px}.hb i{display:block;height:12px;background:var(--teal);margin:2px 0}.hb i+i{background:#e4573d}
-#wf,#chk form{display:grid;gap:12px}#wch svg{display:block;width:100%;height:auto}
+#wf,#chk form{display:grid;gap:12px}
+#wch{position:relative;touch-action:pan-y;cursor:crosshair}#wch svg{display:block;width:100%;height:auto;overflow:visible}#wch text{font:20px "VT323","Courier New",monospace;fill:var(--soft)}
+.view .stack{gap:36px}.stack>div{display:grid;gap:12px}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--soft)}.key span{display:flex;align-items:center;gap:8px}.key i{width:22px;height:4px;background:#007a9b}.key i.d{width:8px;height:8px;border-radius:50%;background:#8aa3a5}
+#rng button[aria-pressed=true]{background:var(--ink);color:#fff}
+#tip{position:fixed;z-index:9;left:0;top:0;background:var(--ink);color:#fff;padding:8px 12px;pointer-events:none;white-space:pre-line;line-height:1.2;max-width:min(330px,calc(100vw - 16px))}
+#gbar{position:relative;padding-top:98px}#gbar canvas{position:absolute;top:0;width:60px;height:96px;aspect-ratio:auto;transform:translateX(-50%)}
+#gtrack{height:26px;background:var(--line)}#gtrack i{display:block;height:100%;background:#007a9b}
+.ends{display:flex;justify-content:space-between;color:var(--soft)}.hero{font-size:44px;line-height:1}
+#pace{list-style:none;margin:0;padding:0}#pace li{display:grid;grid-template-columns:52px minmax(0,1fr) 116px;gap:10px;align-items:center;min-height:36px}#pace li:hover,#pace li:focus{background:var(--tint)}#pace li.gap{display:block;color:var(--soft);padding:5px 0}
+#pace b{font-weight:400;text-align:right}#pace .tr{position:relative;height:18px}#pace .tr i{position:absolute;inset:0 auto 0 0;background:#007a9b}#pace .tr i.up{background:#e4573d}#pace .tr::after{content:"";position:absolute;top:-9px;bottom:-9px;width:2px;background:var(--line);left:var(--z)}
 @media(max-width:760px){#play{grid-template-columns:minmax(0,1fr);gap:14px}nav{width:100%;justify-content:space-between}nav button{padding:6px 8px}#list li,#sum{scroll-margin:20px}}
 </style><script src="config.js"></script></head><body>
 <div class="wrap">
@@ -70,8 +80,11 @@ dialog header{position:sticky;top:0;background:#fff;padding:8px 16px;border-bott
 <details><summary>About this move</summary><div><p id="why"></p><p>Feel it: <span id="feel"></span></p><p>Easier: <span id="easy"></span></p></div></details></div></section>
 <details id="plan"><summary><span id="sum"></span></summary><div><ol id="list"></ol><div class="row"><button id="addm">Add a move</button><button id="edit" class="txt">Edit</button><button id="again" class="txt">Suggest again</button><button id="snd" class="txt"></button></div></div></details>
 </div></main>
-<section class="view" id="v-weight" hidden><div id="wpan"><h2>Weigh in</h2><form id="wf"><div class="two"><label>Pounds<input id="bw" type="number" inputmode="decimal" min="50" max="700" step="0.1" required></label><label>Date<input id="bd" type="date" required></label></div><button class="go">Save weight</button></form>
-<p id="wmsg" role="status"></p><div class="row" id="wask" hidden><button id="wrep">Replace it</button><button id="wkeep">Keep the sheet's</button></div></div><div><p id="wsum"></p><div id="wch"></div></div></section>
+<section class="view" id="v-weight" hidden><div class="stack"><div id="wpan"><h2>Weigh in</h2><form id="wf"><div class="two"><label>Pounds<input id="bw" type="number" inputmode="decimal" min="50" max="700" step="0.1" required></label><label>Date<input id="bd" type="date" required></label></div><button class="go">Save weight</button></form>
+<p id="wmsg" role="status"></p><div class="row" id="wask" hidden><button id="wrep">Replace it</button><button id="wkeep">Keep the sheet's</button></div></div><div id="gbox"><h2>Progress to goal</h2><div id="gview"><p><span class="hero" id="gpct"></span> <span id="gtxt"></span></p><div id="gbar" tabindex="0" role="img"><canvas id="gcv" width="60" height="96" aria-hidden="true"></canvas><div id="gtrack"><i></i></div></div><div class="ends"><span id="gs0"></span><span id="gs1"></span></div><button id="gedit" class="txt" style="justify-self:start">Change goal</button></div>
+<form id="gf"><label>Goal weight in pounds<input id="gw" type="number" inputmode="decimal" min="80" max="600" step="0.1" required></label><button class="go" style="margin-top:12px">Set goal</button></form></div></div>
+<div class="stack"><div><h2>Trend</h2><p id="wsum"></p><div id="tview"><div class="row" id="rng" role="group" aria-label="Time range"><button data-r="30">1 month</button><button data-r="91">3 months</button><button data-r="0">All</button></div><div class="key" style="margin:12px 0"><span><i></i>7-day average</span><span><i class="d"></i>Weigh-in</span></div><div id="wch" tabindex="0" role="group" aria-label="Weight trend. Use the left and right arrow keys to read each day."></div><small id="tnote"></small></div></div>
+<div id="pbox"><h2>Monthly change</h2><ul id="pace"></ul></div></div></section>
 <section class="view" id="v-log" hidden>
 <div><h2>This week</h2><div id="week"></div><p id="tot"></p><ul id="log"></ul></div>
 <div><h2>Lifts</h2><select id="pick" aria-label="Move"></select><div id="best"></div><ul id="hist"></ul></div>
@@ -84,6 +97,7 @@ dialog header{position:sticky;top:0;background:#fff;padding:8px 16px;border-bott
 <form id="kf" hidden><label>Sheet key<input id="skey" type="password" autocomplete="current-password" required></label><button style="margin-top:12px">Connect sheet</button></form><button id="unkey" class="txt" hidden>Forget key on this device</button></div></details>
 <details><summary>Safety</summary><div><p>Stretch to a mild pull, never sharp pain, and breathe normally. Stop for pinching in the front of the hip, numbness or joint pain. See a doctor or physiotherapist if it keeps happening, or if a calf is swollen, hot or painful at rest.</p></div></details></div>
 </section>
+<div id="tip" role="status" hidden></div>
 <dialog id="dlg" aria-labelledby="lt"><header><h2 id="lt">Add a move</h2><button id="dx">Close</button></header><div id="lib"></div></dialog>
 </div>
 <script>{
@@ -354,6 +368,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.5,(now-prev)
   $('bar').firstChild.style.width=(run.t<0?0:run.t/m.s*100)+'%';const ph=(run.on?'':'Paused. ')+(run.t<0?'Get ready: '+who.toLowerCase():who)+(s.sets>1?`, set ${s.set+1} of ${s.sets}`:'');if($('phase').textContent!==ph)$('phase').textContent=ph}
  else{t=(now-demo0)/1000+shift;let ph='',c=m.s?fmt(m.s):'';if(LM()){ph=todays(S.lv).length?`Set ${todays(S.lv).length+1}`:'Set 1';if(rest){const k=(rest-Date.now())/1000;if(k<=0){beep(660,880);endRest()}else{ph='Rest';c=fmt(k)}}$('bar').firstChild.style.width=(rest?Math.max(0,100-(rest-Date.now())/S.rest/10):0)+'%'}else $('bar').firstChild.style.width='0';
   if($('clock').textContent!==c)$('clock').textContent=c;if($('phase').textContent!==ph)$('phase').textContent=ph}
+ if(tab==='weight'&&!calm.matches&&!$('gview').hidden&&!$('gbox').hidden)walker(now/1000*4);
  if(tab!==S.mode)return;
  const seat=run?!run.on:rest||now<seatTill;if(seat){m=SIT;hold=false;flip=0;t=now/1000}
  const q=Math.floor(now/70);if(q===tick)return;tick=q; /* about 14 frames a second, for the retro feel */
@@ -390,11 +405,53 @@ const today=()=>{const t=ymd(new Date);$('bd').max=t;if(!touched)$('bd').value=t
 const wlist=()=>{const o={};for(const r of store('wts')||[])if(/^\d{4}-\d\d-\d\d$/.test(r.date)&&r.weight>0)o[r.date]=+r.weight;for(const r of recs)if(r.kind==='weight'&&(r.has===undefined)&&(!r.sheet||!(r.date in o)))o[r.date]=+r.w;return Object.entries(o).sort((a,b)=>a[0]<b[0]?-1:1)};
 function weightView(){const a=wlist(),c=recs.find(r=>r.kind==='weight'&&r.has!==undefined);$('wask').hidden=!c;
  $('wmsg').textContent=c?`Your sheet already has ${+c.has} lb for ${nice(c.date)}. Replace it with ${+c.w} lb?`:wnote||(key?'':'Weights save on this device until your sheet is connected.');
- if(!a.length){$('wsum').textContent='Save a weight to start the chart.';$('wch').innerHTML='';return}
+ if(!a.length){$('wsum').textContent='Save a weight to start the chart.';$('gbox').hidden=$('tview').hidden=$('pbox').hidden=true;return}
+ $('gbox').hidden=false;
  const z=a.at(-1),f=a[0],d=+(f[1]-z[1]).toFixed(1);$('wsum').textContent=`Latest: ${z[1]} lb on ${nice(z[0])}.`+(a.length>1&&d?` ${Math.abs(d)} lb ${d>0?'down':'up'} from ${f[1]}.`:'');
- const v=a.slice(-30);if(v.length<2){$('wch').innerHTML='';return}
- const t=s=>Date.parse(s+'T00:00Z'),lo=Math.floor(Math.min(...v.map(x=>x[1]))-1),hi=Math.ceil(Math.max(...v.map(x=>x[1]))+1),x0=t(v[0][0]),x1=t(z[0]),X=s=>46+(t(s)-x0)/(x1-x0||1)*244,Y=n=>12+(hi-n)/(hi-lo)*96,pt=v.map(x=>[X(x[0]).toFixed(1),Y(x[1]).toFixed(1)]);
- $('wch').innerHTML=`<svg viewBox="0 0 300 140" role="img" aria-label="Your last ${v.length} weigh-ins, from ${v[0][1]} to ${z[1]} pounds"><g fill="#1d2b33" font-size="17"><text x="0" y="18">${hi}</text><text x="0" y="112">${lo}</text><text x="46" y="134">${nice(v[0][0])}</text><text x="294" y="134" text-anchor="end">${nice(z[0])}</text></g><path d="M46 12H294M46 108H294" stroke="#d3dcde" stroke-width="2"/><polyline points="${pt.join(' ')}" fill="none" stroke="#14686b" stroke-width="3"/>${pt.map((p,i)=>`<rect x="${p[0]-3}" y="${p[1]-3}" width="6" height="6" fill="${i===pt.length-1?'#e4573d':'#14686b'}"/>`).join('')}</svg>`}
+ const W=wstats(a);trend(W);pace(W);goal(a)}
+/* ---- weight charts ---- */
+const DAY=864e5,tms=s=>Date.parse(s+'T00:00Z'),dstr=(t,o)=>new Date(t).toLocaleDateString(undefined,{timeZone:'UTC',...o}),lb=n=>(+n).toFixed(1).replace(/\.0$/,'');
+let range=0,PLOT=null,cur=-1;
+/* Four or more identical days in a row were most likely filled in, so only the first counts. Weights typed in this app always count.
+   The trend line needs three weigh-ins within the week, so one odd day after a gap cannot draw a spike. */
+function wstats(a){const mine=new Set(recs.filter(r=>r.kind==='weight').map(r=>r.date)),d=a.map(x=>({t:tms(x[0]),w:x[1],s:x[0]}));
+ for(let i=0;i<d.length;){let j=i;while(d[j+1]&&d[j+1].w===d[i].w&&d[j+1].t-d[j].t===DAY)j++;if(j-i>=3)for(let k=i+1;k<=j;k++)d[k].fill=!mine.has(d[k].s);i=j+1}
+ for(const x of d){const q=d.filter(y=>!y.fill&&y.t<=x.t&&y.t>x.t-7*DAY);x.lvl=q.length?q.reduce((n,y)=>n+y.w,0)/q.length:null;x.avg=q.length>2?x.lvl:null}return d}
+function trend(all){const box=$('wch'),end=all.at(-1).t,v=all.filter(x=>!range||x.t>=end-range*DAY);PLOT=null;cur=-1;$('tview').hidden=all.length<2;
+ document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===range));
+ if(v.length<2){box.innerHTML='<p>Not enough weigh-ins in this range yet.</p>';return}
+ const wd=Math.max(280,box.clientWidth||340),ht=wd>420?270:230,L=38,R=wd-8,T0=10,B=ht-30,ns=v.flatMap(x=>x.avg===null?[x.w]:[x.w,x.avg]),mn=Math.min(...ns),mx=Math.max(...ns),st=[1,2,5,10,20,50,100].find(k=>(mx-mn)/k<=4)||200,lo=Math.floor((mn-.2)/st)*st,hi=Math.max(lo+st,Math.ceil((mx+.2)/st)*st),x0=v[0].t;
+ const X=t=>L+4+(t-x0)/(end-x0)*(R-L-4),Y=n=>T0+(hi-n)/(hi-lo)*(B-T0);let g='';for(let n=lo;n<=hi;n+=st)g+=`<path d="M${L} ${Y(n)}H${R}" stroke="#d3dcde"/><text x="${L-6}" y="${Y(n)+6}" text-anchor="end">${n}</text>`;
+ let tk=[];const d0=new Date(x0);for(let m=1;;m++){const t=Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth()+m,1);if(t>end)break;tk.push([t,new Date(t).getUTCMonth()?dstr(t,{month:'short'}):String(new Date(t).getUTCFullYear())])}
+ if(range===30||tk.length<2)tk=[[x0,dstr(x0,{month:'short',day:'numeric'}),'start'],[end,dstr(end,{month:'short',day:'numeric'}),'end']];else{const k=Math.ceil(tk.length*52/(R-L));tk=tk.filter((q,i)=>i%k===0)}
+ g+=tk.map(([t,n,an])=>`<text x="${Math.min(R-16*!an,X(t))}" y="${ht-6}" text-anchor="${an||'middle'}">${n}</text>`).join('');
+ let path='',pt=null;for(const x of v){if(x.avg===null)continue;path+=`${pt!==null&&x.t-pt<=4*DAY?'L':'M'}${X(x.t).toFixed(1)} ${Y(x.avg).toFixed(1)}`;pt=x.t}
+ const rr=v.length>120?2.4:3.5;g+=v.filter(x=>!x.fill).map(x=>`<circle cx="${X(x.t).toFixed(1)}" cy="${Y(x.w).toFixed(1)}" r="${rr}" fill="#8aa3a5"/>`).join('');
+ box.innerHTML=`<svg viewBox="0 0 ${wd} ${ht}" aria-hidden="true">${g}<path d="${path}" fill="none" stroke="#007a9b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><g id="xh" visibility="hidden"><path d="M0 ${T0}V${B}" stroke="#1d2b33"/><circle id="xw" r="5" fill="#8aa3a5" stroke="#fff" stroke-width="2"/><circle id="xa" r="6" fill="#007a9b" stroke="#fff" stroke-width="2"/></g></svg>`;
+ $('tnote').textContent=(v.at(-1).avg===null?'The average picks up again after 3 weigh-ins in a week. ':'')+(v.some(x=>x.fill)?'Repeated weights are left out of the line.':'');PLOT={v,X,Y,wd}}
+function read(i){if(!PLOT)return;cur=Math.max(0,Math.min(PLOT.v.length-1,i));const x=PLOT.v[cur],b=$('wch').getBoundingClientRect(),k=b.width/PLOT.wd,xx=PLOT.X(x.t);$('xh').setAttribute('visibility','visible');$('xh').firstChild.setAttribute('transform',`translate(${xx})`);
+ const w=$('xw'),av=$('xa');w.setAttribute('cx',xx);w.setAttribute('cy',PLOT.Y(x.w));w.style.display=x.fill?'none':'';av.style.display=x.avg===null?'none':'';if(x.avg!==null){av.setAttribute('cx',xx);av.setAttribute('cy',PLOT.Y(x.avg))}
+ tip(`${dstr(x.t,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}\n${x.fill?`Sheet: ${lb(x.w)} lb (repeated)`:`Weigh-in: ${lb(x.w)} lb`}${x.avg===null?'':`\n7-day average: ${x.avg.toFixed(1)} lb`}`,b.left+xx*k,b.top+4)}
+const near=e=>{if(!PLOT)return;const b=$('wch').getBoundingClientRect(),x=(e.clientX-b.left)*PLOT.wd/b.width;let n=0;PLOT.v.forEach((q,i)=>{if(Math.abs(PLOT.X(q.t)-x)<Math.abs(PLOT.X(PLOT.v[n].t)-x))n=i});read(n)};
+function tip(t,x,y,side){const e=$('tip');tipAt=performance.now();e.textContent=t;e.hidden=false;const w=e.offsetWidth,h=e.offsetHeight;let l=x-w/2,u=side?y:y-h-8;l=Math.max(8,Math.min(innerWidth-w-8,l));if(u<8)u=8;e.style.transform=`translate(${Math.round(l)}px,${Math.round(u)}px)`}
+let tipAt=0;const blurTip=()=>{if(performance.now()-tipAt>700)untip()};
+const untip=()=>{$('tip').hidden=true;$('xh')?.setAttribute('visibility','hidden')};
+/* change in the 7-day average across each month; a month after a long gap starts from its own first weigh-in */
+function pace(d){const ok=d.filter(x=>x.lvl!==null),by={};ok.forEach(x=>(by[x.s.slice(0,7)]??=[]).push(x));let rows=[];const ks=Object.keys(by),idx=k=>+k.slice(0,4)*12+ +k.slice(5)-1;
+ ks.forEach((k,i)=>{const m=by[k],z=m.at(-1),pv=i?by[ks[i-1]].at(-1):null,a=pv&&m[0].t-pv.t<=21*DAY?pv:m[0];if(i&&idx(k)-idx(ks[i-1])>1){const f=idx(ks[i-1])+1,t=idx(k)-1,n=q=>dstr(Date.UTC(q/12|0,q%12,1),{month:'short'});rows.push({gap:f===t?n(f):n(f)+' to '+n(t)})}
+  const days=(z.t-a.t)/DAY;if(days>=5)rows.push({k,a,z,ch:z.lvl-a.lvl,days,now:k===ymd(new Date).slice(0,7)})});
+ rows=rows.slice(-12);while(rows[0]?.gap)rows.shift();$('pbox').hidden=!rows.some(q=>q.k);const c=rows.filter(q=>q.k).map(q=>q.ch),up=Math.max(0,...c),dn=Math.max(0,...c.map(q=>-q)),sp=up+dn||1,z=up/sp*100;
+ $('pace').innerHTML=rows.map(q=>{if(q.gap)return`<li class="gap">${q.gap}: no weigh-ins</li>`;const n=Math.abs(q.ch).toFixed(1),w=Math.abs(q.ch)/sp*100,t=n==='0.0'?'no change':`${q.ch<0?'down':'up'} ${n} lb`,o={month:'short',day:'numeric'},yr=dstr(tms(q.k+'-01'),{month:'long',year:'numeric'});
+  const full=`${yr}${q.now?' so far':''}\n${q.a.lvl.toFixed(1)} to ${q.z.lvl.toFixed(1)} lb average\n${dstr(q.a.t,o)} to ${dstr(q.z.t,o)}\n${n==='0.0'?'No change':`${q.ch<0?'Down':'Up'} ${n} lb, about ${(Math.abs(q.ch)/q.days*7).toFixed(1)} lb a week`}`;
+  return`<li tabindex="0" data-tip="${full}"><span>${dstr(tms(q.k+'-01'),{month:'short'})}</span><span class="tr" style="--z:${z}%"><i class="${q.ch>0?'up':''}" style="left:${q.ch>0?z-w:z}%;width:${w}%"></i></span><b>${t}</b></li>`}).join('')}
+let gedit=false;
+function goal(a){const g=+store('goal')||0,s0=a[0][1],now=a.at(-1)[1],show=g>0&&!gedit;$('gview').hidden=!show;$('gf').hidden=show;if(!show)return;
+ const all=s0-g,k=all?Math.max(0,Math.min(1,(s0-now)/all)):1,left=Math.abs(now-g),hit=!all||(all>0?now<=g:now>=g);
+ $('gpct').textContent=(hit?100:Math.min(99,Math.round(k*100)))+'%';$('gtxt').textContent=hit?'You made it to your goal!':`of the way, ${lb(left)} lb to go`;$('gtrack').firstChild.style.width=k*100+'%';$('gcv').style.left=`clamp(24px,${k*100}%,calc(100% - 24px))`;
+ $('gs0').textContent=`Start ${lb(s0)}`;$('gs1').textContent=`Goal ${lb(g)}`;const t=`Start: ${lb(s0)} lb on ${nice(a[0][0])}\nNow: ${lb(now)} lb on ${nice(a.at(-1)[0])}\nGoal: ${lb(g)} lb\n${hit?'Goal reached':`${lb(left)} lb to go`}`;$('gbar').dataset.tip=t;$('gbar').setAttribute('aria-label',t.replace(/\n/g,'. '));walker(0)}
+/* the figure, cut out of its room, walking along the goal bar */
+const WALK={id:'walk',hit:[],f:[[82,95,62,93,64,72,84,66],[74,95,70,89,72,72,76,71],[62,93,82,95,84,66,64,72],[70,89,74,95,76,71,72,72]].map(q=>({h:[72,60],t:3,A:[q[0],q[1],0],B:[q[2],q[3],0],a:[q[4],q[5]],b:[q[6],q[7]],cue:''}))};
+function walker(t){figure(WALK,at(WALK,t,false).p,0);const g=$('gcv').getContext('2d'),I=g.createImageData(60,96);for(let y=0;y<96;y++)for(let x=0;x<60;x++){const c=buf[(y+4)*W+x+43];if(c){const o=(y*60+x)*4,q=rgb[c];I.data.set([q[0],q[1],q[2],255],o)}}g.putImageData(I,0,0)}
 /* sends unsent sets and weights and brings back any the sheet has that this device does not */
 let again=false;
 async function send(quiet){if(busy){again=true;return}const q=pending(),qw=pendW();
@@ -422,7 +479,7 @@ $('wrep').onclick=()=>{const r=recs.find(r=>r.has!==undefined);if(!r)return;dele
 $('wkeep').onclick=()=>{recs=recs.filter(r=>r.has===undefined);wnote="Kept the weight in your sheet.";cache();progress()};
 /* ---- events ---- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.tab){if(run)return;tab=d.tab;if((tab==='stretch'||tab==='lift')&&tab!==S.mode){S.mode=tab;rest=0;edit=false;say('');demo0=performance.now();shift=0;if(LM()){if(!S.ll.length)return plan();if(!by[S.lv])S.lv=S.ll[0];fill()}keep()}draw();scrollTo(0,0)}else if(d.hop)hop(+d.hop);
+ if(d.tab){if(run)return;tab=d.tab;if((tab==='stretch'||tab==='lift')&&tab!==S.mode){S.mode=tab;rest=0;edit=false;say('');demo0=performance.now();shift=0;if(LM()){if(!S.ll.length)return plan();if(!by[S.lv])S.lv=S.ll[0];fill()}keep()}untip();draw();if(tab==='weight')weightView();scrollTo(0,0)}else if(d.r){range=+d.r;untip();weightView()}else if(d.hop)hop(+d.hop);
  else if(d.n){const[i,k]=d.n.split(','),e=$(i);e.value=Math.max(+e.min,(+e.value||0)+ +k);if(i==='wt'&&+k<0&&+e.value<5)e.value=5;stash()}
  else if(d.v){const i=+d.v;if(run)step(run.steps.findIndex(s=>s.li===i));else{seatTill=0;setV(LM()?S.ll[i]:S.list[i].id);S.cur=i;demo0=performance.now();shift=0;draw()}}
  else if(d.x&&LM()){const[x]=S.ll.splice(+d.x,1);if(x===S.lv&&S.ll[0])setV(S.ll[0]);say(by[x].n+' removed.');keep();draw()}
@@ -445,6 +502,10 @@ $('done').onclick=()=>{const n=recs.filter(r=>r.kind==='set'&&day(r.at)===day(Da
 $('pick').innerHTML=L.map(m=>`<option value="${m.id}">${m.n}</option>`).join('');$('pick').onchange=lifts;
 $('goal').onchange=()=>{const k=$('goal').value;say('');if(LM())plan(k);else{S.goal=k;suggest()}};$('mins').onchange=()=>{S.mins=+$('mins').value;suggest()};
 $('edit').onclick=()=>{edit=!edit;draw()};$('addm').onclick=()=>{lib();$('dlg').showModal()};$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('gf').onsubmit=e=>{e.preventDefault();store('goal',+$('gw').value);gedit=false;weightView()};$('gedit').onclick=()=>{gedit=true;$('gw').value=store('goal')||'';weightView();$('gw').focus()};
+{const c=$('wch');c.onpointermove=c.onpointerdown=near;c.onpointerleave=e=>{if(e.pointerType==='mouse')untip()};c.onfocus=()=>{if(c.matches(':focus-visible')&&PLOT)read(PLOT.v.length-1)};c.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k&&PLOT){e.preventDefault();read((cur<0?PLOT.v.length-1:cur)+k)}else if(e.key==='Escape')untip()};
+const from=e=>{const t=e.target.closest?.('[data-tip]');if(t){const b=(t.querySelector('.tr')||t.querySelector('#gtrack')||t).getBoundingClientRect();t.id==='gbar'?tip(t.dataset.tip,b.left+b.width/2,b.bottom+8,1):tip(t.dataset.tip,b.left+b.width/2,b.top)}return t};
+document.addEventListener('pointerover',e=>{if(!from(e)&&e.pointerType==='mouse'&&!c.contains(e.target))untip()});document.addEventListener('pointerdown',e=>{if(!from(e)&&!c.contains(e.target))untip()});document.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))from(e)});document.addEventListener('focusout',blurTip);addEventListener('scroll',blurTip,{passive:true});let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(tab==='weight'){untip();weightView()}},120)})}
 $('snd').onclick=()=>{S.snd=!S.snd;keep();draw();beep(660)};
 $('unit').onchange=()=>{keep();progress()};
 $('cf').onsubmit=e=>{e.preventDefault();const k=$('unit').value==='in'?2.54:1,l=$('kl').value,r=$('kr').value;if(l===''||r===''){($('kl').value===''?$('kl'):$('kr')).focus();return}save({kind:'check',at:Date.now(),l:+l*k,r:+r*k,c:+$('lc').value});$('kl').value=$('kr').value=''};
