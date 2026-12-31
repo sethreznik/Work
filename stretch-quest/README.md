@@ -4,9 +4,9 @@ An 8-bit stretching and dumbbell coach. It's served by GitHub Pages at `/stretch
 repo's site, deployed by `.github/workflows/bird-gallery.yml`.
 
 The page is public (but not indexed or linked). History is kept in each visitor's own browser.
-Lifts can also be copied to the "Lifts" tab of a private Google Sheet, and weigh-ins to its weight tab, for whoever has the key.
+Lifts can also be copied to the "Lifts" tab of a private Google Sheet, and weigh-ins to its weight tab for that year, for whoever has the key.
 A weigh-in adds the next row with the usual formulas, or fills in that day's row. It never replaces a weight without asking.
-The weight tab is found by its id (`WEIGHT_GID` in `Code.gs`), so it can be renamed; its first five headings must stay.
+Weight tabs are found by id (`WEIGHT_TABS` in `Code.gs`), so they can be renamed; their first five headings must stay. Each covers dates from its `from` date on.
 
 ## Connect the Google Sheet (once)
 

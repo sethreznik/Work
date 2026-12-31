@@ -1,13 +1,14 @@
 /**
  * Lift and weight log for Stretch quest. See ../README.md for setup.
  * Works only for requests with the right key. It writes to two places: new rows in the "Lifts" tab,
- * and columns A to E of the weight tab. It never deletes anything, and it replaces a weight only when asked.
+ * and columns A to E of the weight tab for that date. It never deletes anything, and it replaces a weight only when asked.
  */
-const KEY = ''; // make up a private key, 12+ characters. Never commit it.
+const KEY = ''; // updating? put your existing key back here. New? make up a private key, 12+ characters. Never commit it.
 
 const TAB = 'Lifts';
 const HEADS = ['Date', 'Exercise', 'Set', 'Weight (lb)', 'Dumbbells', 'Reps', 'Total (lb)', 'ID'];
-const WEIGHT_GID = 427317326; // the weight tab, by its permanent id so it can be renamed
+// the weight tabs, oldest first, by permanent id so they can be renamed; each takes dates from `from` on
+const WEIGHT_TABS = [{ gid: 427317326, from: '0000-00-00' }, { gid: 20270101, from: '2027-01-01' }];
 const WHEADS = ['Day', 'Date', 'Weight', 'Current loss', 'Rolling Average'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -58,7 +59,20 @@ function doPost(e) {
 /* One row per day, laid out like the rows typed by hand:
    loss from the first weight, and the average of the 7 weigh-ins before this one. */
 function weights_(ss, list) {
-  const s = ss.getSheets().filter(function (x) { return x.getSheetId() === WEIGHT_GID; })[0];
+  const out = { rows: [], results: [] };
+  WEIGHT_TABS.forEach(function (t, i) {
+    const next = WEIGHT_TABS[i + 1];
+    const mine = list.filter(function (x) { return x.date >= t.from && (!next || x.date < next.from); });
+    const w = weightTab_(ss, t.gid, mine);
+    if (w.error && (mine.length || !next)) out.error = w.error;
+    out.rows = out.rows.concat(w.rows);
+    out.results = out.results.concat(w.results);
+  });
+  return out;
+}
+
+function weightTab_(ss, gid, list) {
+  const s = ss.getSheets().filter(function (x) { return x.getSheetId() === gid; })[0];
   if (!s || s.getRange(1, 1, 1, 5).getValues()[0].join('|') !== WHEADS.join('|')) return { rows: [], results: [], error: 'wshape' };
   const tz = ss.getSpreadsheetTimeZone(), rows = [];
   let last = 1;
