@@ -16,6 +16,7 @@ on:
     paths:
       - "bird-gallery/**"
       - "name-generator/**"
+      - "stretch-quest/**"
       - ".github/workflows/bird-gallery.yml"
   schedule:
     - cron: "23 */6 * * *"   # every 6 hours
@@ -90,6 +91,12 @@ jobs:
         run: |
           mkdir -p bird-gallery/site/name-generator
           cp name-generator/index.html name-generator/config.js bird-gallery/site/name-generator/
+
+      # Stretch quest shares it too, served at /stretch/.
+      - name: Add Stretch quest
+        run: |
+          mkdir -p bird-gallery/site/stretch
+          cp stretch-quest/index.html stretch-quest/config.js stretch-quest/manifest.webmanifest stretch-quest/*.png bird-gallery/site/stretch/
 
       - uses: actions/upload-pages-artifact@v3
         with:
