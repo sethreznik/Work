@@ -368,7 +368,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.5,(now-prev)
   $('bar').firstChild.style.width=(run.t<0?0:run.t/m.s*100)+'%';const ph=(run.on?'':'Paused. ')+(run.t<0?'Get ready: '+who.toLowerCase():who)+(s.sets>1?`, set ${s.set+1} of ${s.sets}`:'');if($('phase').textContent!==ph)$('phase').textContent=ph}
  else{t=(now-demo0)/1000+shift;let ph='',c=m.s?fmt(m.s):'';if(LM()){ph=todays(S.lv).length?`Set ${todays(S.lv).length+1}`:'Set 1';if(rest){const k=(rest-Date.now())/1000;if(k<=0){beep(660,880);endRest()}else{ph='Rest';c=fmt(k)}}$('bar').firstChild.style.width=(rest?Math.max(0,100-(rest-Date.now())/S.rest/10):0)+'%'}else $('bar').firstChild.style.width='0';
   if($('clock').textContent!==c)$('clock').textContent=c;if($('phase').textContent!==ph)$('phase').textContent=ph}
- if(tab==='weight'&&!calm.matches&&!$('gview').hidden&&!$('gbox').hidden)walker(now/1000*4);
+ if(tab==='weight'&&!calm.matches&&!$('gview').hidden)walker(now/1000*4);
  if(tab!==S.mode)return;
  const seat=run?!run.on:rest||now<seatTill;if(seat){m=SIT;hold=false;flip=0;t=now/1000}
  const q=Math.floor(now/70);if(q===tick)return;tick=q; /* about 14 frames a second, for the retro feel */
@@ -403,10 +403,12 @@ function keyUi(){$('kf').hidden=!API||!!key;$('unkey').hidden=!key;$('send').hid
 let wnote='',touched=false;const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,nice=s=>{const p=s.split('-');return new Date(+p[0],p[1]-1,+p[2]).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const today=()=>{const t=ymd(new Date);$('bd').max=t;if(!touched)$('bd').value=t};
 const wlist=()=>{const o={};for(const r of store('wts')||[])if(/^\d{4}-\d\d-\d\d$/.test(r.date)&&r.weight>0)o[r.date]=+r.weight;for(const r of recs)if(r.kind==='weight'&&(r.has===undefined)&&(!r.sheet||!(r.date in o)))o[r.date]=+r.w;return Object.entries(o).sort((a,b)=>a[0]<b[0]?-1:1)};
-function weightView(){const a=wlist(),c=recs.find(r=>r.kind==='weight'&&r.has!==undefined);$('wask').hidden=!c;
+/* the charts and goal start here; earlier weights stay in the sheet */
+const SINCE='2027-01-01';
+function weightView(){const a=wlist().filter(x=>x[0]>=SINCE),c=recs.find(r=>r.kind==='weight'&&r.has!==undefined);$('wask').hidden=!c;
  $('wmsg').textContent=c?`Your sheet already has ${+c.has} lb for ${nice(c.date)}. Replace it with ${+c.w} lb?`:wnote||(key?'':'Weights save on this device until your sheet is connected.');
- if(!a.length){$('wsum').textContent='Save a weight to start the chart.';$('gbox').hidden=$('tview').hidden=$('pbox').hidden=true;return}
- $('gbox').hidden=false;
+ if(!a.length){$('wsum').textContent=`Fresh start. Your first weigh-in of ${SINCE.slice(0,4)} is your new starting point.${store('goal')?` Goal: ${lb(store('goal'))} lb.`:''}`;$('tview').hidden=$('pbox').hidden=true;goal(a);return}
+ 
  const z=a.at(-1),f=a[0],d=+(f[1]-z[1]).toFixed(1);$('wsum').textContent=`Latest: ${z[1]} lb on ${nice(z[0])}.`+(a.length>1&&d?` ${Math.abs(d)} lb ${d>0?'down':'up'} from ${f[1]}.`:'');
  const W=wstats(a);trend(W);pace(W);goal(a)}
 /* ---- weight charts ---- */
@@ -445,7 +447,7 @@ function pace(d){const ok=d.filter(x=>x.lvl!==null),by={};ok.forEach(x=>(by[x.s.
   const full=`${yr}${q.now?' so far':''}\n${q.a.lvl.toFixed(1)} to ${q.z.lvl.toFixed(1)} lb average\n${dstr(q.a.t,o)} to ${dstr(q.z.t,o)}\n${n==='0.0'?'No change':`${q.ch<0?'Down':'Up'} ${n} lb, about ${(Math.abs(q.ch)/q.days*7).toFixed(1)} lb a week`}`;
   return`<li tabindex="0" data-tip="${full}"><span>${dstr(tms(q.k+'-01'),{month:'short'})}</span><span class="tr" style="--z:${z}%"><i class="${q.ch>0?'up':''}" style="left:${q.ch>0?z-w:z}%;width:${w}%"></i></span><b>${t}</b></li>`}).join('')}
 let gedit=false;
-function goal(a){const g=+store('goal')||0,s0=a[0][1],now=a.at(-1)[1],show=g>0&&!gedit;$('gview').hidden=!show;$('gf').hidden=show;if(!show)return;
+function goal(a){const g=+store('goal')||0;$('gbox').hidden=!a.length&&g>0&&!gedit;if(!a.length){$('gview').hidden=true;$('gf').hidden=g>0&&!gedit;return}const s0=a[0][1],now=a.at(-1)[1],show=g>0&&!gedit;$('gview').hidden=!show;$('gf').hidden=show;if(!show)return;
  const all=s0-g,k=all?Math.max(0,Math.min(1,(s0-now)/all)):1,left=Math.abs(now-g),hit=!all||(all>0?now<=g:now>=g);
  $('gpct').textContent=(hit?100:Math.min(99,Math.round(k*100)))+'%';$('gtxt').textContent=hit?'You made it to your goal!':`of the way, ${lb(left)} lb to go`;$('gtrack').firstChild.style.width=k*100+'%';$('gcv').style.left=`clamp(24px,${k*100}%,calc(100% - 24px))`;
  $('gs0').textContent=`Start ${lb(s0)}`;$('gs1').textContent=`Goal ${lb(g)}`;const t=`Start: ${lb(s0)} lb on ${nice(a[0][0])}\nNow: ${lb(now)} lb on ${nice(a.at(-1)[0])}\nGoal: ${lb(g)} lb\n${hit?'Goal reached':`${lb(left)} lb to go`}`;$('gbar').dataset.tip=t;$('gbar').setAttribute('aria-label',t.replace(/\n/g,'. '));walker(0)}
