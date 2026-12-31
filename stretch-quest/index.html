@@ -201,7 +201,7 @@ const SIT={id:'sit',n:'',hit:[],prop:'chair',rep:1,f:[{h:[62,74],t:0,A:[88,83,25
 const by=Object.fromEntries([...M,...L].map(m=>[m.id,m]));
 const G=[['all','Full mix'],['calf','Calves'],['cross','Leg crossing'],['tango','Tango'],['pre','Before dancing']];
 /* ---- pixel renderer ---- */
-const hex=['','#1d2b33','#d9935f','#a9653c','#e4573d','#b03f2a','#46586b','#2f3d4d','#14686b','#ffd23f','#ff9a2e','#3a2a22','#9a6236','#c98a50','#f4f8f7','#c3d1cf','#8fbdb5','#e4573d','#7d8894','#d5dae3'];
+const hex=['','#1d2b33','#f2bd9c','#cf8f70','#31514d','#233c3a','#6d8096','#4f6075','#14686b','#ffd23f','#ff9a2e','#43342c','#9a6236','#c98a50','#f4f8f7','#c3d1cf','#8fbdb5','#31514d','#7d8894','#d5dae3','#6a5344','#a39a92','#a08674'];
 const rgb=hex.map(c=>c?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):0);
 const INK=1,SK=2,SK2=3,SH=4,SH2=5,TR=6,TR2=7,RED=8,VEST=17;
 let buf=new Uint8Array(W*H);
@@ -217,13 +217,17 @@ function ik(p,q,l1,l2,s){let dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||.01;
  if(d>m){q=[p[0]+dx*m/d,p[1]+dy*m/d];dx=q[0]-p[0];dy=q[1]-p[1];d=m}
  const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a))*s;
  return[[p[0]+dx/d*a+dy/d*h,p[1]+dy/d*a-dx/d*h],q]}
-function head(c,t,front,tw){const T=t*Math.PI/180,u=[Math.sin(T),-Math.cos(T)],f=[Math.cos(T),Math.sin(T)],hat=false;
- for(let y=-13;y<=13;y++)for(let x=-13;x<=13;x++){const U=x*u[0]+y*u[1],F=x*f[0]+y*f[1],r=x*x+y*y;let k=0;
-  if(r<=68){k=INK;if(r<=50){const e=Math.round(U),g=Math.round(F);k=SK;
-   if(U>(hat?1.6:3)||(!front&&F<-2.2&&U>-4))k=11;
-   if(front){const o=tw*3;if((e===0||e===-1)&&(Math.abs(g-o-3)<.6||Math.abs(g-o+3)<.6))k=INK;if(e===-4&&Math.abs(F-o)<1.6)k=SK2}
-   else{if((e===0||e===-1)&&g===4)k=INK;if(e===-4&&g>=3)k=SK2;if((e===-1||e===0)&&g===-1)k=SK2}}}
-  if(hat){const A=Math.abs(F-(front?0:.6));if(U>=1.5&&U<4&&A<=10.5)k=INK;if(U>=2.4&&U<3.4&&A<=9.4)k=7;if(U>=3.4&&U<10&&A<=6.6)k=INK;if(U>=3.4&&U<9&&A<=5.5)k=U<5.2?RED:7;if(U>=8&&U<9&&A<1.6)k=INK}
+/* curls are overlapping circles in head space: F forward, U up, radius */
+const CURL={front:[[-6.2,2.2,2.6],[-5.4,5.6,3],[-2.4,8,3],[1.6,8.4,3.1],[5,6,3],[6.2,2.4,2.4],[0,7.4,3],[-4,4.4,2.1]],side:[[-5.6,-.4,2.6],[-6,3,3],[-4.4,6.6,3],[-.8,8.6,3.1],[3.2,7.8,3],[5,6.2,2.2],[-1.8,5,3.4]]};
+function head(c,t,front,tw){const T=t*Math.PI/180,u=[Math.sin(T),-Math.cos(T)],f=[Math.cos(T),Math.sin(T)],curls=CURL[front?'front':'side'];
+ for(let y=-14;y<=14;y++)for(let x=-14;x<=14;x++){const U=x*u[0]+y*u[1],F=x*f[0]+y*f[1],r=x*x+y*y,e=Math.round(U),g=Math.round(F);let k=0;
+  if(r<=68)k=r<=50?SK:INK;
+  const d=Math.min(...curls.map(q=>Math.hypot(F-q[0],U-q[1])-q[2]));
+  if(d<=0){const h=((g*7+e*13)%17+17)%17;k=h===3&&e%2?21:h===8||h===12||h===0?20:11}else if(d<=1.1&&r>50)k=INK;
+  else if(r<=50){
+   if(front){const o=tw*3,a=Math.abs(g-Math.round(o)),b=g-Math.round(o);
+    if(a<=5&&a>=1&&e<=1&&e>=-2&&((a===1||a===5)!==(e===1||e===-2)))k=22;if(a===0&&e===0)k=22;if(a===3&&(e===0||e===-1))k=INK;if(e===-5&&Math.abs(b)<=1)k=SK2}
+   else{if(g>=2&&g<=6&&e<=1&&e>=-2&&((g===2||g===6)!==(e===1||e===-2)))k=22;if(e===0&&g>=-1&&g<2)k=22;if(g===4&&(e===0||e===-1))k=INK;if(e===-5&&g>=3)k=SK2;if((e===-1||e===-2)&&g===-1)k=SK2}}
   if(k)px(Math.round(c[0])+x,Math.round(c[1])+y,k)}}
 function bell(p,k){const o=k==='long'||k==='flat'?[5,0]:k==='vert'?[0,5]:null;
  if(!o){cap(p,p,4.6,4.6,INK);cap(p,p,3.6,3.6,18);cap(p,p,1.2,1.2,19);return}
@@ -254,7 +258,7 @@ function figure(m,p,glow){buf=new Uint8Array(W*H);const nb=m.nb||0;if(m.prop)pro
   if(nb&&(front||(nb===2)||!far))bell(w,m.bell)};
  if(!front)arm(sB,p.b,1);
  const torso=()=>{if(front){parts([[sA,[h[0]-3,h[1]-2],3.5,4,VEST],[sB,[h[0]+3,h[1]-2],3.5,4,VEST],[n,h,4,4,VEST]]);
-   {const q=lerp(n,h,.3);rect(Math.round(q[0]+tw*5)-2,Math.round(q[1])-2,5,5,14)}
+   {const q=lerp(n,h,.3);rect(Math.round(q[0]+tw*5)-1,Math.round(q[1])-2,3,3,15)}
    if(m.hit.includes('waist')&&gc){const c=lerp(h,n,.32);cap([c[0]-5,c[1]],[c[0]+5,c[1]],2.4,2.4,gc)}
    cap([h[0]-5,h[1]-1],[h[0]+5,h[1]-1],2,2,TR)}
   else{parts([[lerp(h,n,.1),lerp(h,n,.92),4.6,5.4,VEST]]);const fx=Math.cos(T),fy=Math.sin(T),off=(k,o)=>{const q=lerp(h,n,k);return[q[0]+fx*o,q[1]+fy*o]};
