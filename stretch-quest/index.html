@@ -26,7 +26,7 @@ button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(
 input,select{background:#fff;padding:6px 10px;border:2px solid var(--line);width:100%}
 #pickers{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px;max-width:440px}
 #play{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:36px;align-items:start}
-#stage{position:relative;background:#dfeceb}#hud{display:flex;justify-content:space-between;align-items:center;gap:12px}#phase{color:var(--teal)}#clock{flex:none}#clock{font-size:22px}
+#stage{position:relative;background:#dfeceb}#snd{position:absolute;top:0;right:6px}#hud{display:flex;justify-content:space-between;align-items:center;gap:12px}#phase{color:var(--teal)}#clock{flex:none}#clock{font-size:22px}
 canvas{display:block;width:100%;image-rendering:pixelated;aspect-ratio:4/3}
 #bar{height:6px;background:var(--line)}#bar i{display:block;height:100%;width:0;background:var(--teal)}
 #info{padding-top:14px;display:grid;gap:12px}
@@ -68,7 +68,7 @@ dialog header{position:sticky;top:0;background:#fff;padding:8px 16px;border-bott
 <main id="train">
 <div id="pickers"><select id="goal" aria-label="What to work on"></select><select id="mins" aria-label="Session length"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></div>
 <div id="play"><section aria-label="Demonstration">
-<div id="stage"><canvas id="cv" width="144" height="108" role="img"></canvas></div>
+<div id="stage"><canvas id="cv" width="144" height="108" role="img"></canvas><button id="snd" class="txt"></button></div>
 <div id="bar"><i></i></div>
 <div id="info"><div id="hud"><div><h2 id="nm"></h2><span id="phase" aria-live="polite"></span></div><span class="big" id="clock"></span></div><ol id="cues"></ol>
 <div class="row" id="ctl"><button id="prev">Back</button><button id="go" class="go">Start</button><button id="next">Skip</button><button id="end" hidden>Finish</button></div>
@@ -78,7 +78,7 @@ dialog header{position:sticky;top:0;background:#fff;padding:8px 16px;border-bott
 <ul id="sets"></ul><button type="button" id="done" hidden>Finish workout</button></form>
 <p id="msg" role="status"></p>
 <details><summary>About this move</summary><div><p id="why"></p><p>Feel it: <span id="feel"></span></p><p>Easier: <span id="easy"></span></p><p id="src"></p></div></details></div></section>
-<details id="plan"><summary><span id="sum"></span></summary><div><ol id="list"></ol><div class="row"><button id="addm">Add a move</button><button id="edit" class="txt">Edit</button><button id="again" class="txt">Suggest again</button><button id="snd" class="txt"></button></div></div></details>
+<details id="plan"><summary><span id="sum"></span></summary><div><ol id="list"></ol><div class="row"><button id="addm">Add a move</button><button id="edit" class="txt">Edit</button><button id="again" class="txt">Suggest again</button></div></div></details>
 </div></main>
 <section class="view" id="v-weight" hidden><div class="stack"><div id="wpan"><h2>Weigh in</h2><form id="wf"><div class="two"><label>Pounds<input id="bw" type="number" inputmode="decimal" min="50" max="700" step="0.1" required></label><label>Date<input id="bd" type="date" required></label></div><button class="go">Save weight</button></form>
 <p id="wmsg" role="status"></p><div class="row" id="wask" hidden><button id="wrep">Replace it</button><button id="wkeep">Keep the sheet's</button></div></div><div id="gbox"><h2>Progress to goal</h2><div id="gview"><p class="hero" id="gpct"></p><p id="gtxt"></p><div id="gbar" tabindex="0" role="group"><canvas id="gcv" width="60" height="96" aria-hidden="true"></canvas><div id="gtrack"></div></div><div id="gends"></div><small id="gall"></small><button id="gedit" class="txt" style="justify-self:start">Change goal</button></div>
@@ -357,16 +357,21 @@ function lib(){const lf=LM();if(libMode!==S.mode){libMode=S.mode;$('lib').innerH
  document.querySelectorAll('[data-add]').forEach(b=>{const i=lf?S.ll.includes(b.dataset.add):S.list.some(x=>x.id===b.dataset.add);b.textContent=i?'Added':'Add';b.setAttribute('aria-label',(i?'Already added: ':'Add ')+by[b.dataset.add].n);b.disabled=i})}
 const say=t=>{$('msg').textContent=t};
 /* ---- session ---- */
-const beep=(...ns)=>{if(!S.snd)return;try{ac=ac||new AudioContext;ac.resume();ns.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.11);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.12)})}catch{}};
+const beep=(...ns)=>{if(!S.snd)return;try{ac=ac||new AudioContext;ac.resume();ns.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.18;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.setValueAtTime(.25,t+.1);g.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.18)})}catch{}};
 const build=()=>S.list.flatMap((it,i)=>Array.from({length:it.sets},(_,s)=>Array.from({length:sides(by[it.id])},(_,d)=>({id:it.id,li:i,side:d,set:s,sets:it.sets}))).flat());
+/* 'playback' lets the timer sound on an iPhone whose silent switch is on; it is given back when the session ends */
+const loud=on=>{try{if(navigator.audioSession)navigator.audioSession.type=on&&S.snd?'playback':'auto'}catch{}};
+/* a call or a locked screen suspends sound; the next tap wakes it */
+document.addEventListener('pointerup',()=>{if(ac&&ac.state!=='running')ac.resume().catch(()=>{})});
 let lock=null;const wake=async on=>{try{if(on)lock=await navigator.wakeLock.request('screen');else{await lock?.release();lock=null}}catch{}};
 function step(i){if(i>=run.steps.length)return finish();run.i=Math.max(0,i);run.t=-5;const s=run.steps[run.i];S.view=s.id;S.cur=s.li;draw()}
-function start(){const first=S.list.findIndex(x=>x.id===S.view),steps=build();run={steps,i:0,t:-5,on:true,work:0,done:[]};say('');wake(1);beep(330,440);step(Math.max(0,steps.findIndex(s=>s.li===first)))}
-function finish(){const r=run;run=null;wake(0);if(r.done.length){save({kind:'session',at:Date.now(),moves:[...new Set(r.done)],secs:Math.round(r.work)});beep(523,659,784,1047);say(`Stage clear! ${mm(r.work)} of stretching saved to your log.`)}else say('Ended before a move was finished, so nothing was logged.');demo0=performance.now()+6000;seatTill=demo0;draw()}
+function start(){const first=S.list.findIndex(x=>x.id===S.view),steps=build();run={steps,i:0,t:-5,on:true,work:0,done:[]};say('');wake(1);loud(1);beep(330,440);step(Math.max(0,steps.findIndex(s=>s.li===first)))}
+function finish(){const r=run;run=null;wake(0);if(r.done.length){save({kind:'session',at:Date.now(),moves:[...new Set(r.done)],secs:Math.round(r.work)});beep(523,659,784,1047);say(`Stage clear! ${mm(r.work)} of stretching saved to your log.`)}else say('Ended before a move was finished, so nothing was logged.');setTimeout(()=>{if(!run)loud(0)},1500);demo0=performance.now()+6000;seatTill=demo0;draw()}
 let prev=0,tick=0,seatTill=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.5,(now-prev)/1000);prev=now;let m=by[V()];let t,flip=0,hold=false;
  if(run){const s=run.steps[run.i];flip=s.side;
-  if(run.on){const a=run.t;run.t+=dt;if(a<0&&run.t>=0)beep(660,880);if(a>=0)run.work+=dt;const L=m.s-run.t;if(run.t>0&&L<3.02&&Math.ceil(L)!==Math.ceil(m.s-a)&&L>0)beep(440);
+  if(run.on){const a=run.t;run.t+=dt;if(a<0&&run.t>=0)beep(660,880);else if(run.t<0&&run.t>-3&&Math.ceil(-run.t)!==Math.ceil(-a))beep(330);
+   if(m.pace&&a>0&&run.t<m.s-3){const x=at(m,a).i,y=at(m,run.t).i;if(x!==y)beep(...[[392],[523],[740,988]][y])}if(a>=0)run.work+=dt;const L=m.s-run.t;if(run.t>0&&L<3.02&&Math.ceil(L)!==Math.ceil(m.s-a)&&L>0)beep(440);
    if(run.t>=m.s){run.done.push(s.id);beep(880,660);step(run.i+1);return}}
   hold=run.t>=0&&!m.rep;t=run.t>=0?run.t:run.t+5;
   $('clock').textContent=fmt(run.t<0?-run.t:m.s-run.t);const who=m.two?(s.side?'Left leg':'Right leg'):'Both sides';
@@ -527,7 +532,7 @@ $('gf').onsubmit=e=>{e.preventDefault();store('goal',+$('gw').value);store('phas
 {const c=$('wch');c.onpointermove=c.onpointerdown=near;c.onpointerleave=e=>{if(e.pointerType==='mouse')untip()};c.onfocus=()=>{if(c.matches(':focus-visible')&&PLOT)read(PLOT.v.length-1)};c.onkeydown=e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k&&PLOT){e.preventDefault();read((cur<0?PLOT.v.length-1:cur)+k)}else if(e.key==='Escape')untip()};
 const from=e=>{const t=e.target.closest?.('[data-tip]');if(t){const b=(t.querySelector('.tr')||t.querySelector('#gtrack')||t).getBoundingClientRect();t.closest('#gbar')?tip(t.dataset.tip,b.left+b.width/2,b.bottom+8,1):tip(t.dataset.tip,b.left+b.width/2,b.top)}return t};
 document.addEventListener('pointerover',e=>{if(!from(e)&&e.pointerType==='mouse'&&!c.contains(e.target))untip()});document.addEventListener('pointerdown',e=>{if(!from(e)&&!c.contains(e.target))untip()});document.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))from(e)});document.addEventListener('focusout',blurTip);addEventListener('scroll',blurTip,{passive:true});let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(tab==='weight'){untip();weightView()}},120)})}
-$('snd').onclick=()=>{S.snd=!S.snd;keep();draw();beep(660)};
+$('snd').onclick=()=>{S.snd=!S.snd;keep();draw();if(run)loud(1);beep(660,880)};
 $('unit').onchange=()=>{keep();progress()};
 $('cf').onsubmit=e=>{e.preventDefault();const k=$('unit').value==='in'?2.54:1,l=$('kl').value,r=$('kr').value;if(l===''||r===''){($('kl').value===''?$('kl'):$('kr')).focus();return}save({kind:'check',at:Date.now(),l:+l*k,r:+r*k,c:+$('lc').value});$('kl').value=$('kr').value=''};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)today();if(document.hidden&&run?.on){run.on=false;draw()}});
