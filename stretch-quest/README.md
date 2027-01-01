@@ -18,4 +18,5 @@ Weight tabs are found by id (`WEIGHT_TABS` in `Code.gs`), so they can be renamed
 6. On each device, open the page, go to **Your progress → Google Sheet**, and enter the key.
 
 If you change `Code.gs` later, use **Deploy → Manage deployments → Edit → New version**, so the URL stays the same.
+Saving alone doesn't update it. To check, open the `/exec` URL in a browser: it should show the same `version` as `Code.gs`.
 Keep the Lifts headings and ID column: the ID stops a set being added twice.

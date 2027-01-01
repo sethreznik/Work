@@ -5,6 +5,8 @@
  */
 const KEY = ''; // updating? put your existing key back here. New? make up a private key, 12+ characters. Never commit it.
 
+const VERSION = 2; // open the web app's address in a browser to see which version is live
+
 const TAB = 'Lifts';
 const HEADS = ['Date', 'Exercise', 'Set', 'Weight (lb)', 'Dumbbells', 'Reps', 'Total (lb)', 'ID'];
 // the weight tabs, oldest first, by permanent id so they can be renamed; each takes dates from `from` on
@@ -15,6 +17,8 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+
+function doGet() { return json_({ version: VERSION }); }
 
 function doPost(e) {
   let b;
@@ -50,7 +54,7 @@ function doPost(e) {
       SpreadsheetApp.flush();
     }
     const w = weights_(ss, weights);
-    return json_({ ok: true, weights: w.rows, weightResults: w.results, weightError: w.error, rows: read_(ss, s), url: ss.getUrl() + '#gid=' + s.getSheetId() });
+    return json_({ ok: true, version: VERSION, weights: w.rows, weightResults: w.results, weightError: w.error, rows: read_(ss, s), url: ss.getUrl() + '#gid=' + s.getSheetId() });
   } finally {
     lock.releaseLock();
   }

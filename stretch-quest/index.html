@@ -490,6 +490,7 @@ async function send(quiet){if(busy){again=true;return}const q=pending(),qw=pendW
    recs.push({id:r.id,kind:'set',at:+new Date(+d[1],d[2]-1,+d[3],12,+r.set||0),lift:m.id,w:+r.weight,r:+r.reps,sheet:true})}
   if(Array.isArray(x.weights)){if(!x.weightError)store('wts',x.weights.slice(-400));
    for(const z of x.weightResults||[]){const r=qw.find(r=>r.date===z.date);if(!r||!recs.includes(r))continue;if(z.status==='ok'){r.sheet=true;wnote=`${+r.w} lb for ${nice(r.date)} is in your sheet.`}else if(z.status==='conflict')r.has=z.weight;else if(z.status==='older'){recs=recs.filter(y=>y!==r);wnote=`${nice(r.date)} is earlier than your last weigh-in and has no row in the sheet, so add that one there by hand.`}}
+   if(!(x.version>=2)&&wlist().some(w=>w[0]>=SINCE))wnote="Google is still running the old script, which files weights in last year's tab. Deploy the new version in Apps Script.";
    if(x.weightError&&qw.length)wnote='The weight tab was not found or its columns have changed, so nothing was written there. Your weight is saved on this device.'}
   else if(qw.length)wnote='Your Apps Script is an older version. Paste in the new code and deploy a new version. Your weight is saved on this device.';
   cache();if(/^https:\/\/docs\.google\.com\//.test(x.url)){$('sln').href=x.url;$('slk').hidden=false}
