@@ -135,8 +135,13 @@ const M=[
  why:'Strengthens the calf while it is long, so you can use the new range.',feel:'A strong pull through both calves at the bottom.',easy:'Do slow heel raises on the floor instead.',
  f:[{h:[86,46],t:2,A:[85,83,45],B:[88,83,45],a:[110,34],b:[110,32],cue:'Balls of the feet on your calf raiser. Rise, holding on.'},
  {h:[84,56],t:2,A:[83,93,-30],B:[86,93,-30],a:[109,42],b:[109,40],cue:'Lower for 3 counts until your heels sit below the edge.'}]},
+{id:'hold',n:'Let-go knee hold',g:'cross',o:4,s:42,two:1,rep:1,pace:3.5,seq:[0,1,2,2],prop:'chair',hit:['flexA'],
+ why:'Your hands can lift this knee higher than your hip can. Holding it up there without them trains that gap.',feel:'Deep at the front of the hip, working but not pinching.',easy:'Let go at a lower height, or keep two fingers under the thigh.',
+ f:[{h:[66,74],t:0,A:[84,95,0],B:[86,95,0],a:[62,74],b:[64,74],cue:'Sit tall. Lower slowly each time.'},
+ {h:[66,74],t:0,A:[86,79,-5],B:[86,95,0],a:[80,63],b:[81,65],cue:'Pull one knee up with your hands.'},
+ {h:[66,74],t:0,A:[86,80,-5],B:[86,95,0],a:[62,74],b:[64,74],cue:'Let go. Hold it up for 5 seconds.'}]},
 {id:'march',n:'Seated knee lifts',g:'cross',o:5,s:40,two:1,rep:1,prop:'chair',hit:['flexA'],
- why:'These are your hip flexors. Past a right angle they do most of the lifting, so this trains them where the cross needs it.',feel:'Deep at the front of the hip.',easy:'Lift the heel only and keep the toes down.',
+ why:'Strengthens your hip flexors, the muscles that raise the thigh to start the cross.',feel:'Deep at the front of the hip.',easy:'Lift the heel only and keep the toes down.',
  f:[{h:[66,74],t:0,A:[84,95,0],B:[86,95,0],a:[62,74],b:[64,74],cue:'Sit tall near the front of a chair, feet flat.'},
  {h:[66,74],t:0,A:[86,85,-5],B:[86,95,0],a:[62,74],b:[64,74],cue:'Hold the chair. Lift one knee without leaning back, and pause.'}]},
 {id:'assist',n:'Assisted leg cross',g:'cross',o:8,s:35,two:1,view:'front',prop:'chairF',hit:['gluteA'],
@@ -204,6 +209,7 @@ soleus:['American Academy of Orthopaedic Surgeons','https://www.orthoinfo.org/re
 kneewall:['NHS ankle advice sheet','https://northcheshireandmersey.nhs.uk/media/5ndj32ll/ankle-range-of-motion-exercises-patient-advice-sheet.pdf','The sheet holds the stretch for 30 to 60 seconds. Here you rock in and out as a warm-up.'],
 raise:['American Academy of Orthopaedic Surgeons','https://www.orthoinfo.org/recovery/foot-and-ankle-conditioning-program/'],
 drop:['University of Sussex heel raise sheet','https://www.sussex.ac.uk/sport/documents/heel-raises.pdf'],
+hold:['a review of hip flexor exercises','https://pmc.ncbi.nlm.nih.gov/articles/PMC11546833/','It includes a seated hold at a right angle, for 45 seconds. Lifting with your hands first and the 5-second holds are an adaptation.'],
 march:['NHS sitting exercises','https://www.nhs.uk/live-well/exercise/sitting-exercises/','The NHS suggests 5 lifts with each leg, so stop there if you need to.'],
 four:['Cleveland Clinic','https://health.clevelandclinic.org/piriformis-syndrome-stretches-exercises'],
 hug:['Cleveland Clinic','https://health.clevelandclinic.org/piriformis-syndrome-stretches-exercises'],
@@ -290,9 +296,9 @@ const ez=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const last=m=>m.id==='drop'?1:m.f.length-1;
 /* pose at time t: loop (demo, reps) or settle into the hold */
-function at(m,t,hold){const go=m.fast?.8:1.5,st=m.fast?.15:hold?.6:1.3,n=m.f.length,c=go+st;let i=Math.floor((t+go)/c),k=((t+go)%c)/go;
+function at(m,t,hold){const go=m.fast?.8:1.5,st=m.pace?m.pace-go:m.fast?.15:hold?.6:1.3,q=m.seq||m.f.map((_,i)=>i),n=q.length,c=go+st;let i=Math.floor((t+go)/c),k=((t+go)%c)/go;
  if(hold&&i>=n){const b=Math.sin((t-n*c)*1.3)*.05+.05;return{i:n-1,p:calm.matches?m.f[n-1]:mix(m.f[n-1],m.f[n-2],b),g:1}}
- const to=i%n,fr=i===0?0:(i-1)%n;return{i:to,p:calm.matches?m.f[to]:mix(m.f[fr],m.f[to],ez(Math.min(1,k))),g:to===0&&m.id!=='swing'?1-k:to===last(m)||m.rep?k:k*.5}}
+ const to=q[i%n],fr=i===0?0:q[(i-1)%n];return{i:to,p:calm.matches?m.f[to]:mix(m.f[fr],m.f[to],ez(Math.min(1,k))),g:i&&to===fr?1:to===0?1-k:to===last(m)||m.rep?k:k*.5}}
 /* ---- state ---- */
 const S={mode:'stretch',plan:null,ll:[],lv:'squat',sw:{},rest:90,goal:'all',mins:10,list:[],cur:0,view:'wall',snd:true};
 let run=null,demo0=0,shift=0,recs=[],ac=null;
@@ -304,8 +310,8 @@ const seen=id=>recs.reduce((a,r)=>r.kind==='session'&&r.moves.includes(id)?Math.
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+String(s%60).padStart(2,'0')};
 const mm=s=>{const n=Math.max(1,Math.round(s/60));return n+(n===1?' minute':' minutes')};
 /* longest-untouched moves first, then fill the time; short lists get extra sets */
-function suggest(){const rank={slant:-1,wall:0,slantbend:.5,kneewall:1,soleus:2,raise:3,drop:5,march:0,four:1,assist:2,fly:3,hug:4,ham:5,lunge:6};
- const pool=g=>M.filter(m=>has(m,g)).sort((a,b)=>seen(a.id)-seen(b.id)||rank[a.id]-rank[b.id]);let q=[];
+function suggest(){const rank={slant:-1,wall:0,slantbend:.5,kneewall:1,soleus:2,raise:3,drop:5,hold:-2,march:0,four:1,assist:2,fly:3,hug:4,ham:5,lunge:6};
+ const pool=g=>M.filter(m=>has(m,g)).sort((a,b)=>(b.id==='hold')-(a.id==='hold')||seen(a.id)-seen(b.id)||rank[a.id]-rank[b.id]);let q=[];
  if(S.goal==='all'){const p=['calf','cross'].map(pool);for(let i=0;i<9;i++)for(const l of p)if(l[i]&&!q.includes(l[i]))q.push(l[i])}else q=pool(S.goal);
  /* held stretches get two rounds before another move is added: the sources all repeat them 2 to 4 times */
  const lim=S.mins*60+20;let out=[],t=0;
@@ -500,7 +506,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.x){const[x]=S.list.splice(+d.x,1);if(x.id===S.view&&S.list[0])S.view=S.list[0].id;say(by[x.id].n+' removed.');keep();draw()}
  else if(d.s){const i=+d.s,old=by[S.list[i].id],ok=m=>has(m,S.goal)&&!S.list.some(x=>x.id===m.id);let c=M.filter(m=>ok(m)&&m.g.split(' ').some(g=>has(old,g)));if(!c.length)c=M.filter(ok);if(!c.length){say('Every move for this goal is already in your routine.');return}
   c.sort((a,b)=>M.indexOf(a)-M.indexOf(b));const n=c.find(m=>M.indexOf(m)>M.indexOf(old))||c[0];S.list[i]={id:n.id,sets:S.list[i].sets};S.view=n.id;demo0=performance.now();shift=0;say(`${old.n} swapped for ${n.n}.`);keep();draw()}
- else if(d.c){const m=by[V()],c=m.fast?.95:2.8;if(!run){seatTill=0;if(rest)endRest();demo0=performance.now();shift=+d.c*c}}
+ else if(d.c){const m=by[V()],c=m.pace||(m.fast?.95:2.8);if(!run){seatTill=0;if(rest)endRest();demo0=performance.now();shift=+d.c*c}}
  else if(d.show){if(run){say('Finish or end this session to preview other moves.');}else{seatTill=0;setV(d.show);demo0=performance.now();shift=0;draw()}$('dlg').close();scrollTo(0,0)}
  else if(d.add&&LM()){S.ll.push(d.add);setV(d.add);say(by[d.add].n+' added.');keep();draw()}
  else if(d.add){S.list.push({id:d.add,sets:1});S.list.sort((a,b)=>by[a.id].o-by[b.id].o);S.view=d.add;say(by[d.add].n+' added.');keep();draw()}
